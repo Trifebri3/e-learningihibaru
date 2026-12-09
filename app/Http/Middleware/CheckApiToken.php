@@ -23,6 +23,17 @@ class CheckApiToken
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu untuk mengakses halaman ini.');
         }
 
+        // Jika data pendaftaran di Portal Program belum lengkap, blokir akses halaman belajar & arahkan ke dashboard blocker
+        if (
+            !$isSwitchedAdmin
+            && session()->has('user')
+            && array_key_exists('is_profile_complete', session('user'))
+            && !session('user')['is_profile_complete']
+            && !$request->routeIs('dashboard', 'session.sync', 'logout', 'mode.switch.admin')
+        ) {
+            return redirect()->route('dashboard');
+        }
+
         // Jika ada tokennya, izinkan lanjut
         return $next($request);
     }

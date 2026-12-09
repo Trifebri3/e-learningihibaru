@@ -209,9 +209,10 @@ class AuthController extends Controller
 
         $lastSynced = (int) Session::get('last_synced_at', 0);
         $hasPrograms = count(Session::get('my_programs', [])) > 0;
+        $isProfileComplete = (bool) (Session::get('user')['is_profile_complete'] ?? false);
 
-        // Refresh otomatis jika: dipaksa, daftar program masih kosong, atau sudah lebih dari 5 menit
-        if (!$force && $hasPrograms && (now()->timestamp - $lastSynced) < 300) {
+        // Refresh otomatis jika: dipaksa, profil masih belum lengkap, daftar program kosong, atau > 5 menit
+        if (!$force && $isProfileComplete && $hasPrograms && (now()->timestamp - $lastSynced) < 300) {
             return true;
         }
 
@@ -243,7 +244,23 @@ class AuthController extends Controller
                     'role' => $me['role'] ?? ($currentUser['role'] ?? 'student'),
                     'roles' => $me['roles'] ?? ($currentUser['roles'] ?? []),
                     'managed_program_ids' => $me['managed_program_ids'] ?? ($currentUser['managed_program_ids'] ?? []),
+                    'is_verified' => $me['is_verified'] ?? ($currentUser['is_verified'] ?? false),
+                    'is_profile_complete' => $me['is_profile_complete'] ?? ($currentUser['is_profile_complete'] ?? true),
+                    'profile_completion' => $me['profile_completion'] ?? ($currentUser['profile_completion'] ?? null),
                 ]);
+            }
+
+            $statusRes = Http::withoutVerifying()
+                ->timeout(5)
+                ->withToken($apiToken)
+                ->get($apiUrl . '/user/profile-status');
+
+            if ($statusRes->successful() && is_array($statusRes->json('data'))) {
+                $statusData = $statusRes->json('data');
+                $updatedUser = Session::get('user', []);
+                $updatedUser['is_profile_complete'] = (bool) ($statusData['is_complete'] ?? true);
+                $updatedUser['profile_completion'] = $statusData;
+                Session::put('user', $updatedUser);
             }
 
             Session::put('last_synced_at', now()->timestamp);

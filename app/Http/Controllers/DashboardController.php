@@ -33,6 +33,19 @@ class DashboardController extends Controller
             AuthController::syncSessionFromMaster();
         }
 
+        // Blokir dashboard E-Learning jika data pendaftaran user di Portal Program belum lengkap
+        $sessionUser = session('user', []);
+        $isProfileComplete = $isSwitchedAdmin || ($sessionUser['is_profile_complete'] ?? true);
+        if (!$isProfileComplete) {
+            $profileCompletion = $sessionUser['profile_completion'] ?? [
+                'is_complete' => false,
+                'missing' => ['Data Pendaftaran & Profil di Portal Program'],
+                'complete_url' => rtrim(config('services.master.web_url', 'https://program.instituthijauindonesia.or.id'), '/') . '/dashboard',
+            ];
+
+            return view('peserta.profile-incomplete', compact('profileCompletion', 'sessionUser'));
+        }
+
         $userId = session('user')['id'] ?? null;
         $myPrograms = collect(session('my_programs', []));
         $programIds = $myPrograms->pluck('program_id')->toArray();

@@ -58,40 +58,59 @@ class ProgramTheme
     }
 
     /**
-     * Ambil peta [program_id => ['name' => ..., 'theme_color' => ...]] dari API Portal Program (cached 2 menit).
+     * Ambil peta [program_id => ['name' => ..., 'theme_color' => ...]] dari API Portal Program.
+     * Menggunakan cache sangat singkat (5 detik) & tidak menyimpan cache jika gagal/kosong,
+     * sehingga perubahan warna di Portal Program langsung terasa real-time di E-Learning.
      */
     public static function fetchMasterProgramMap(): array
     {
-        return Cache::remember('lms_master_program_themes_v1', 120, function () {
-            $apiUrl = rtrim((string) config('services.master.api_url', env('MASTER_API_URL', '')), '/');
-            if ($apiUrl === '') {
+        static $inMemoryMap = null;
+        if ($inMemoryMap !== null) {
+            return $inMemoryMap;
+        }
+
+        $cached = Cache::get('lms_master_program_themes_v2');
+        if (is_array($cached) && !empty($cached)) {
+            $inMemoryMap = $cached;
+            return $inMemoryMap;
+        }
+
+        $apiUrl = rtrim((string) config('services.master.api_url', env('MASTER_API_URL', '')), '/');
+        if ($apiUrl === '') {
+            $inMemoryMap = [];
+            return [];
+        }
+
+        try {
+            $response = Http::withoutVerifying()->timeout(3)->get($apiUrl . '/programs');
+            if (!$response->successful()) {
+                $inMemoryMap = [];
                 return [];
             }
 
-            try {
-                $response = Http::withoutVerifying()->timeout(4)->get($apiUrl . '/programs');
-                if (!$response->successful()) {
-                    return [];
+            $items = $response->json('data') ?? [];
+            $map = [];
+            foreach ($items as $item) {
+                if (!isset($item['id'])) {
+                    continue;
                 }
-
-                $items = $response->json('data') ?? [];
-                $map = [];
-                foreach ($items as $item) {
-                    if (!isset($item['id'])) {
-                        continue;
-                    }
-                    $map[(int) $item['id']] = [
-                        'id'          => (int) $item['id'],
-                        'name'        => (string) ($item['name'] ?? ''),
-                        'theme_color' => self::sanitize($item['theme_color'] ?? null),
-                    ];
-                }
-
-                return $map;
-            } catch (\Throwable $e) {
-                return [];
+                $map[(int) $item['id']] = [
+                    'id'          => (int) $item['id'],
+                    'name'        => (string) ($item['name'] ?? ''),
+                    'theme_color' => self::sanitize($item['theme_color'] ?? null),
+                ];
             }
-        });
+
+            if (!empty($map)) {
+                Cache::put('lms_master_program_themes_v2', $map, 5);
+            }
+
+            $inMemoryMap = $map;
+            return $map;
+        } catch (\Throwable $e) {
+            $inMemoryMap = [];
+            return [];
+        }
     }
 
     /**

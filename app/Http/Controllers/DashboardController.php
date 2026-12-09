@@ -15,6 +15,9 @@ class DashboardController extends Controller
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
         }
 
+        // Sinkronisasi berkala data program & profil dari Portal Program
+        AuthController::syncSessionFromMaster();
+
         $userId = session('user')['id'] ?? null;
         $myPrograms = collect(session('my_programs', []));
         $programIds = $myPrograms->pluck('program_id')->toArray();

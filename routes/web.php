@@ -10,6 +10,10 @@ use App\Http\Middleware\CheckMasterToken;
 // Route Public
 Route::get('/', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'processLogin'])->name('login.process');
+Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('login.google');
+Route::get('/sso/callback', [AuthController::class, 'ssoCallback'])->name('sso.callback');
+Route::get('/sso/auth', [AuthController::class, 'ssoCallback']);
+Route::post('/sync-session', [AuthController::class, 'syncSession'])->middleware([CheckApiToken::class])->name('session.sync');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/speakers', [App\Http\Controllers\PublicSpeakerController::class, 'index'])->name('public.speakers.index');
 

@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'master' => [
+        'api_url' => rtrim(env('MASTER_API_URL', 'https://program.instituthijauindonesia.or.id/api'), '/'),
+        'web_url' => rtrim(env('MASTER_WEB_URL', preg_replace('#/api/?$#', '', env('MASTER_API_URL', 'https://program.instituthijauindonesia.or.id'))), '/'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

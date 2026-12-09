@@ -2,15 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdminProgramAccess;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
     public function showLoginForm(Request $request)
     {
+        if (Auth::check()) {
+            if (Auth::user()->isSuperAdmin()) {
+                return redirect()->route('superadmin.dashboard');
+            }
+            if (Auth::user()->isAdminProgram()) {
+                return redirect()->route('adminprogram.dashboard');
+            }
+        }
+
         if (Session::has('api_token')) {
             return redirect()->route('dashboard');
         }
@@ -22,6 +37,90 @@ class AuthController extends Controller
         };
 
         return view('auth.login', compact('ssoError'));
+    }
+
+    /**
+     * Sinkronkan sesi peserta + role admin (Super Admin / Admin Program / Student)
+     * dari payload Portal Program agar cukup 1 akun untuk seluruh role.
+     */
+    public static function establishSessionFromMasterPayload(Request $request, array $data, string $successMessage = 'Berhasil login ke LMS!')
+    {
+        $userPayload = $data['user'] ?? [];
+        $role = $userPayload['role'] ?? 'student';
+        $email = strtolower(trim((string) ($userPayload['email'] ?? '')));
+        $name = (string) ($userPayload['name'] ?? 'Pengguna');
+
+        $request->session()->regenerate();
+
+        // Simpan sesi standar peserta/API
+        Session::put('api_token', $data['token']);
+        Session::put('user', $userPayload);
+        Session::put('my_programs', $data['programs'] ?? []);
+        Session::put('last_synced_at', now()->timestamp);
+
+        // Jika role dari Portal Program adalah Super Admin atau Admin Program,
+        // sinkronkan akun shadow lokal + delegasi program secara otomatis & login ke guard Auth.
+        if (in_array($role, ['super_admin', 'admin_program'], true) && $email !== '') {
+            $localUser = DB::transaction(function () use ($email, $name, $role, $userPayload) {
+                $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
+
+                if ($existing) {
+                    $existing->update([
+                        'name' => $name,
+                        'role' => $role,
+                    ]);
+                    $user = $existing;
+                } else {
+                    $user = User::create([
+                        'name' => $name,
+                        'email' => $email,
+                        'role' => $role,
+                        'password' => Hash::make(Str::random(32)),
+                    ]);
+                }
+
+                // Sinkronkan delegasi program dari Portal Program (khusus Admin Program)
+                if ($role === 'admin_program' && array_key_exists('managed_program_ids', $userPayload) && is_array($userPayload['managed_program_ids'])) {
+                    $managedIds = array_values(array_unique(array_map('intval', $userPayload['managed_program_ids'])));
+
+                    AdminProgramAccess::where('user_id', $user->id)
+                        ->whereNotIn('program_id', $managedIds ?: [-1])
+                        ->delete();
+
+                    foreach ($managedIds as $programId) {
+                        AdminProgramAccess::firstOrCreate([
+                            'user_id' => $user->id,
+                            'program_id' => $programId,
+                        ]);
+                    }
+                }
+
+                return $user;
+            });
+
+            Auth::login($localUser, true);
+
+            if ($role === 'super_admin') {
+                return redirect()->route('superadmin.dashboard')->with('success', 'Selamat datang di Panel Super Admin LMS!');
+            }
+
+            return redirect()->route('adminprogram.dashboard')->with('success', 'Selamat datang di Panel Admin Program LMS!');
+        }
+
+        // Role user biasa (student): pastikan tidak mewarisi sesi admin & cabut role admin lama jika pernah diturunkan
+        if (Auth::check()) {
+            Auth::logout();
+        }
+
+        if ($email !== '') {
+            $existingLocal = User::whereRaw('LOWER(email) = ?', [$email])->first();
+            if ($existingLocal && in_array($existingLocal->role, ['super_admin', 'admin_program'], true)) {
+                AdminProgramAccess::where('user_id', $existingLocal->id)->delete();
+                $existingLocal->update(['role' => 'student']);
+            }
+        }
+
+        return redirect()->route('dashboard')->with('success', $successMessage);
     }
 
     public function processLogin(Request $request)
@@ -41,24 +140,15 @@ class AuthController extends Controller
         }
 
         if ($response->successful() && isset($response->json()['data'])) {
-            $data = $response->json()['data'];
-
-            // Murni simpan di Session, TIDAK MASUK KE TABEL USERS LOKAL
-            $request->session()->regenerate();
-            Session::put('api_token', $data['token']);
-            Session::put('user', $data['user']);
-            Session::put('my_programs', $data['programs'] ?? []);
-            Session::put('last_synced_at', now()->timestamp);
-
-            return redirect()->route('dashboard')->with('success', 'Berhasil login ke LMS!');
+            return self::establishSessionFromMasterPayload($request, $response->json()['data'], 'Berhasil login ke LMS!');
         }
 
         return back()->with('error', $response->json()['message'] ?? 'Login gagal.')->withInput();
     }
 
     /**
-     * Arahkan peserta ke Google OAuth melalui Portal Program (Master Identity)
-     * agar akun Google otomatis terdaftar/terhubung dan kembali ke E-Learning via SSO.
+     * Arahkan user ke Google OAuth melalui Portal Program (Master Identity)
+     * agar akun Google (Peserta / Admin Program / Super Admin) kembali ke E-Learning via SSO.
      */
     public function redirectToGoogle()
     {
@@ -69,7 +159,7 @@ class AuthController extends Controller
 
     /**
      * Terima one-time SSO token dari Portal Program (baik dari tombol E-Learning SSO
-     * maupun dari Google Login), tukar via API server-to-server, dan simpan sesi lengkap.
+     * maupun dari Google Login), tukar via API server-to-server, dan simpan sesi + role lengkap.
      */
     public function ssoCallback(Request $request)
     {
@@ -91,15 +181,7 @@ class AuthController extends Controller
         }
 
         if ($response->successful() && isset($response->json()['data']['token'], $response->json()['data']['user'])) {
-            $data = $response->json()['data'];
-
-            $request->session()->regenerate();
-            Session::put('api_token', $data['token']);
-            Session::put('user', $data['user']);
-            Session::put('my_programs', $data['programs'] ?? []);
-            Session::put('last_synced_at', now()->timestamp);
-
-            return redirect()->route('dashboard')->with('success', 'Berhasil login ke LMS melalui SSO!');
+            return self::establishSessionFromMasterPayload($request, $response->json()['data'], 'Berhasil login ke LMS melalui SSO!');
         }
 
         $message = $response->json()['message'] ?? 'Sesi SSO tidak valid atau telah kedaluwarsa. Silakan login kembali.';
@@ -150,6 +232,9 @@ class AuthController extends Controller
                     'name' => $me['name'] ?? ($currentUser['name'] ?? ''),
                     'email' => $me['email'] ?? ($currentUser['email'] ?? ''),
                     'avatar' => $me['avatar'] ?? ($currentUser['avatar'] ?? null),
+                    'role' => $me['role'] ?? ($currentUser['role'] ?? 'student'),
+                    'roles' => $me['roles'] ?? ($currentUser['roles'] ?? []),
+                    'managed_program_ids' => $me['managed_program_ids'] ?? ($currentUser['managed_program_ids'] ?? []),
                 ]);
             }
 
@@ -172,9 +257,16 @@ class AuthController extends Controller
         return back()->with('error', 'Gagal menyinkronkan data dari Portal Program. Silakan coba lagi.');
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
+        if (Auth::check()) {
+            Auth::logout();
+        }
+
         Session::forget(['api_token', 'user', 'my_programs', 'last_synced_at']);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('login')->with('success', 'Anda telah keluar.');
     }
 }

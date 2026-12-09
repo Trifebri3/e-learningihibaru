@@ -152,8 +152,30 @@
                 </div>
             </form>
 
+            <div class="mt-6">
+                <div class="relative mb-5">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-eco-100"></div>
+                    </div>
+                    <div class="relative flex justify-center text-xs">
+                        <span class="bg-white px-4 font-semibold text-eco-700/60">Atau masuk dengan SSO Portal IHI</span>
+                    </div>
+                </div>
+
+                <a href="{{ route('login.google') }}"
+                   class="w-full flex items-center justify-center gap-3 py-3.5 px-4 border border-eco-200 rounded-2xl bg-white hover:bg-eco-50/60 hover:border-eco-600/40 text-sm font-bold text-eco-900 shadow-sm hover:shadow transition-all duration-200">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.44a5.51 5.51 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l3.99-3.1z"/>
+                        <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l3.99 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+                    </svg>
+                    <span>Masuk Admin dengan Google</span>
+                </a>
+            </div>
+
             <!-- Footer Tautan Kembali -->
-            <div class="mt-10 pt-6 border-t border-eco-100 text-center md:text-left text-xs text-eco-700/60">
+            <div class="mt-8 pt-6 border-t border-eco-100 text-center md:text-left text-xs text-eco-700/60">
                 Bukan admin? <a href="{{ route('login') }}" class="font-bold text-eco-600 hover:text-eco-800 hover:underline transition-colors ml-1">Kembali ke Portal Peserta</a>
             </div>
 

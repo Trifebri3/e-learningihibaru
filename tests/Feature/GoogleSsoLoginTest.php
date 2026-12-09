@@ -169,4 +169,96 @@ class GoogleSsoLoginTest extends TestCase
             ->assertSee('Nama Terupdate')
             ->assertSee('Program Baru Disetujui');
     }
+
+    public function test_sso_callback_syncs_super_admin_role_automatically(): void
+    {
+        Http::fake([
+            '*/sso/validate' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'token' => 'sanctum-sa-token',
+                    'user' => [
+                        'id' => 1,
+                        'name' => 'Super Admin Pusat',
+                        'email' => 'superadmin@example.com',
+                        'avatar' => null,
+                        'role' => 'super_admin',
+                        'roles' => ['Super Admin'],
+                        'managed_program_ids' => [],
+                    ],
+                    'programs' => [],
+                ],
+            ], 200),
+        ]);
+
+        $this->get('/sso/callback?token=' . str_repeat('c', 64))
+            ->assertRedirect(route('superadmin.dashboard'));
+
+        $this->assertAuthenticated();
+        $this->assertSame('super_admin', auth()->user()->role);
+        $this->assertSame('superadmin@example.com', auth()->user()->email);
+    }
+
+    public function test_sso_callback_syncs_admin_program_role_and_delegations_automatically(): void
+    {
+        Http::fake([
+            '*/sso/validate' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'token' => 'sanctum-ap-token',
+                    'user' => [
+                        'id' => 2,
+                        'name' => 'Admin Program Pusat',
+                        'email' => 'adminprog@example.com',
+                        'avatar' => null,
+                        'role' => 'admin_program',
+                        'roles' => ['Admin Program'],
+                        'managed_program_ids' => [10, 20],
+                    ],
+                    'programs' => [],
+                ],
+            ], 200),
+        ]);
+
+        $this->get('/sso/callback?token=' . str_repeat('d', 64))
+            ->assertRedirect(route('adminprogram.dashboard'));
+
+        $this->assertAuthenticated();
+        $this->assertSame('admin_program', auth()->user()->role);
+        $this->assertEqualsCanonicalizing([10, 20], auth()->user()->getManageableProgramIds());
+    }
+
+    public function test_admin_login_form_authenticates_via_master_portal_program(): void
+    {
+        Http::fake([
+            '*/auth/login' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'token' => 'sanctum-admin-login',
+                    'user' => [
+                        'id' => 10,
+                        'name' => 'Admin Terpusat',
+                        'email' => 'admin.terpusat@example.com',
+                        'avatar' => null,
+                        'role' => 'admin_program',
+                        'roles' => ['Admin Program'],
+                        'managed_program_ids' => [5],
+                    ],
+                    'programs' => [],
+                ],
+            ], 200),
+        ]);
+
+        $this->get(route('admin.login'))
+            ->assertStatus(200)
+            ->assertSee('Masuk Admin dengan Google');
+
+        $this->post(route('admin.login.process'), [
+            'email' => 'admin.terpusat@example.com',
+            'password' => 'secret123',
+        ])->assertRedirect(route('adminprogram.dashboard'));
+
+        $this->assertAuthenticated();
+        $this->assertEquals([5], auth()->user()->getManageableProgramIds());
+    }
 }

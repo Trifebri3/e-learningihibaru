@@ -34,6 +34,11 @@ class User extends Authenticatable
     public function isSuperAdmin() { return $this->role === 'super_admin'; }
     public function isAdminProgram() { return $this->role === 'admin_program'; }
 
+    public function getAvatarAttribute($value)
+    {
+        return $value ?: (session('user')['avatar'] ?? null);
+    }
+
 
     // Tambahkan di dalam class User
 

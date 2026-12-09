@@ -108,6 +108,11 @@ class SupAdminController extends Controller
         ]);
 
         $user = User::findOrFail($request->user_id);
+
+        if (!str_ends_with(strtolower(trim($user->email)), '@instituthijauindonesia.or.id')) {
+            return back()->with('error', 'Akun Admin Program wajib menggunakan email resmi @instituthijauindonesia.or.id.');
+        }
+
         $user->update(['role' => 'admin_program']);
 
         return back()->with('success', 'Pengguna ' . $user->name . ' berhasil dijadikan Admin Program.');
@@ -120,13 +125,24 @@ class SupAdminController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                'unique:users',
+                function ($attribute, $value, $fail) {
+                    if (!str_ends_with(strtolower(trim((string) $value)), '@instituthijauindonesia.or.id')) {
+                        $fail('Akun Admin Program wajib menggunakan email resmi @instituthijauindonesia.or.id.');
+                    }
+                },
+            ],
             'password' => 'required|string|min:6',
         ]);
 
         $user = User::create([
             'name' => $request->name,
-            'email' => $request->email,
+            'email' => strtolower(trim($request->email)),
             'password' => bcrypt($request->password),
             'role' => 'admin_program',
         ]);
@@ -158,6 +174,11 @@ class SupAdminController extends Controller
             'user_id' => 'required|exists:users,id',
             'program_id' => 'required|integer', // Ini adalah ID Program dari Project A
         ]);
+
+        $targetAdmin = User::findOrFail($request->user_id);
+        if (!str_ends_with(strtolower(trim($targetAdmin->email)), '@instituthijauindonesia.or.id')) {
+            return back()->with('error', 'Delegasi Admin Program hanya diizinkan untuk email resmi @instituthijauindonesia.or.id.');
+        }
 
         // Cek agar tidak duplikat
         $exists = AdminProgramAccess::where('user_id', $request->user_id)

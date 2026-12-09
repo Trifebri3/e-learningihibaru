@@ -50,6 +50,13 @@ class AuthController extends Controller
         $email = strtolower(trim((string) ($userPayload['email'] ?? '')));
         $name = (string) ($userPayload['name'] ?? 'Pengguna');
 
+        // Wajib domain resmi @instituthijauindonesia.or.id untuk Admin Program
+        if ($role === 'admin_program' && !str_ends_with($email, '@instituthijauindonesia.or.id')) {
+            $role = 'student';
+            $userPayload['role'] = 'student';
+            $userPayload['managed_program_ids'] = [];
+        }
+
         $request->session()->regenerate();
 
         // Simpan sesi standar peserta/API

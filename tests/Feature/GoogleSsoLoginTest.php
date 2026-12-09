@@ -209,7 +209,7 @@ class GoogleSsoLoginTest extends TestCase
                     'user' => [
                         'id' => 2,
                         'name' => 'Admin Program Pusat',
-                        'email' => 'adminprog@example.com',
+                        'email' => 'adminprog@instituthijauindonesia.or.id',
                         'avatar' => null,
                         'role' => 'admin_program',
                         'roles' => ['Admin Program'],
@@ -238,7 +238,7 @@ class GoogleSsoLoginTest extends TestCase
                     'user' => [
                         'id' => 10,
                         'name' => 'Admin Terpusat',
-                        'email' => 'admin.terpusat@example.com',
+                        'email' => 'admin.terpusat@instituthijauindonesia.or.id',
                         'avatar' => null,
                         'role' => 'admin_program',
                         'roles' => ['Admin Program'],
@@ -254,11 +254,38 @@ class GoogleSsoLoginTest extends TestCase
             ->assertSee('Masuk Admin dengan Google');
 
         $this->post(route('admin.login.process'), [
-            'email' => 'admin.terpusat@example.com',
+            'email' => 'admin.terpusat@instituthijauindonesia.or.id',
             'password' => 'secret123',
         ])->assertRedirect(route('adminprogram.dashboard'));
 
         $this->assertAuthenticated();
         $this->assertEquals([5], auth()->user()->getManageableProgramIds());
+    }
+
+    public function test_non_official_email_is_downgraded_from_admin_program_on_sso(): void
+    {
+        Http::fake([
+            '*/sso/validate' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'token' => 'sanctum-non-official',
+                    'user' => [
+                        'id' => 30,
+                        'name' => 'Bukan Resmi',
+                        'email' => 'bukan.resmi@gmail.com',
+                        'avatar' => null,
+                        'role' => 'admin_program',
+                        'roles' => ['Admin Program'],
+                        'managed_program_ids' => [5],
+                    ],
+                    'programs' => [],
+                ],
+            ], 200),
+        ]);
+
+        $this->get('/sso/callback?token=' . str_repeat('f', 64))
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertGuest();
     }
 }

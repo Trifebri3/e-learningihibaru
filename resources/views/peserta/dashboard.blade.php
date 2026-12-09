@@ -223,8 +223,11 @@
                 @foreach(session('my_programs') as $program)
                     @php
                         $isDeactivated = isset($deactivatedPrograms) && isset($deactivatedPrograms[$program['program_id']]);
+                        $cardPalette = ($programThemeMap[$program['program_id']] ?? \App\Support\ProgramTheme::palette($program['theme_color'] ?? null));
+                        $cardShades = $cardPalette['shades'];
                     @endphp
-                    <div class="group bg-white dark:bg-zinc-900 rounded-2xl md:rounded-3xl border {{ $isDeactivated ? 'border-zinc-200 dark:border-zinc-800 opacity-70' : 'border-zinc-200 dark:border-zinc-800 hover:shadow-xl hover:border-eco-300 dark:hover:border-emerald-900' }} p-5 md:p-6 flex flex-col justify-between transition-all duration-300 will-change-transform">
+                    <div class="group bg-white dark:bg-zinc-900 rounded-2xl md:rounded-3xl border {{ $isDeactivated ? 'border-zinc-200 dark:border-zinc-800 opacity-70' : 'border-zinc-200 dark:border-zinc-800 hover:shadow-xl' }} p-5 md:p-6 flex flex-col justify-between transition-all duration-300 will-change-transform"
+                         style="{{ $isDeactivated ? '' : 'border-top: 4px solid ' . $cardShades['600'] . ';' }}">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-3 md:mb-4">
                                 @if($isDeactivated)
@@ -232,7 +235,8 @@
                                         Dinonaktifkan
                                     </span>
                                 @else
-                                    <span class="px-2 py-0.5 md:px-3 md:py-1 text-[8px] md:text-[9px] font-black uppercase bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 rounded-md md:rounded-lg border border-emerald-100 dark:border-emerald-900">
+                                    <span class="px-2 py-0.5 md:px-3 md:py-1 text-[8px] md:text-[9px] font-black uppercase rounded-md md:rounded-lg border"
+                                          style="background-color: {{ $cardShades['50'] }}; color: {{ $cardShades['700'] }}; border-color: {{ $cardShades['200'] }};">
                                         Aktif
                                     </span>
                                 @endif
@@ -241,7 +245,7 @@
                                 </span>
                             </div>
 
-                            <h3 class="text-sm md:text-base font-black text-zinc-900 dark:text-zinc-100 leading-snug mb-2 {{ $isDeactivated ? '' : 'group-hover:text-eco-600' }} transition-colors line-clamp-2">
+                            <h3 class="text-sm md:text-base font-black text-zinc-900 dark:text-zinc-100 leading-snug mb-2 transition-colors line-clamp-2">
                                 {{ $program['program_name'] }}
                             </h3>
 
@@ -262,7 +266,9 @@
                                     </svg>
                                 </button>
                             @else
-                                <a href="{{ route('program.dashboard', $program['program_id']) }}" class="w-full flex justify-center items-center gap-2 px-4 py-2.5 md:py-3 rounded-xl bg-zinc-900 dark:bg-zinc-800 text-white text-[10px] md:text-xs font-black uppercase tracking-widest hover:bg-eco-600 transition-all duration-200 shadow-md hover:shadow-lg active:scale-[0.99]">
+                                <a href="{{ route('program.dashboard', $program['program_id']) }}"
+                                   class="w-full flex justify-center items-center gap-2 px-4 py-2.5 md:py-3 rounded-xl text-white text-[10px] md:text-xs font-black uppercase tracking-widest transition-all duration-200 shadow-md hover:shadow-lg hover:opacity-90 active:scale-[0.99]"
+                                   style="background-color: {{ $cardShades['600'] }};">
                                     Akses Kelas
                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />

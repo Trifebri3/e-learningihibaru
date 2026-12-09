@@ -20,6 +20,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         view()->composer('peserta.layouts.app', function ($view) {
+            $view->with('activeProgramTheme', \App\Support\ProgramTheme::resolveActiveTheme(request(), 'participant'));
+
             if (session()->has('api_token') && session()->has('user')) {
                 $userId = session('user')['id'];
                 $myPrograms = collect(session('my_programs', []));
@@ -84,6 +86,21 @@ class AppServiceProvider extends ServiceProvider
 
                 $view->with('pendingEvaluations', $pendingEvaluations);
             }
+        });
+
+        view()->composer('adminprogram.layouts.app', function ($view) {
+            $view->with('activeProgramTheme', \App\Support\ProgramTheme::resolveActiveTheme(request(), 'admin_program'));
+        });
+
+        view()->composer('peserta.dashboard', function ($view) {
+            $themeMap = [];
+            foreach (session('my_programs', []) as $prog) {
+                if (isset($prog['program_id'])) {
+                    $pid = (int) $prog['program_id'];
+                    $themeMap[$pid] = \App\Support\ProgramTheme::resolveColorForProgram($pid, $prog['theme_color'] ?? null);
+                }
+            }
+            $view->with('programThemeMap', $themeMap);
         });
     }
 }

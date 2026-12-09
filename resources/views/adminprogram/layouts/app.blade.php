@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'LMS Admin Program') - Institut Hijau Indonesia</title>
 
+    @php
+        $progTheme = $activeProgramTheme ?? \App\Support\ProgramTheme::palette(null);
+        $progShades = $progTheme['shades'];
+        $useCustomProgramTheme = !($progTheme['is_default'] ?? true);
+    @endphp
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -12,6 +18,11 @@
             theme: {
                 extend: {
                     colors: {
+                        @if($useCustomProgramTheme)
+                        emerald: @json($progShades),
+                        teal: @json($progShades),
+                        green: @json($progShades),
+                        @endif
                         // Background Off-White hangat khas alam
                         nature: '#faf9f5'
                     }
@@ -19,6 +30,14 @@
             }
         }
     </script>
+    <style data-program-theme="{{ $progTheme['hex'] }}">
+        :root {
+            --emerald-primary: {{ $progShades['600'] }};
+            --prog-600: {{ $progShades['600'] }};
+            --prog-700: {{ $progShades['700'] }};
+            --prog-rgb: {{ $progTheme['rgb'] }};
+        }
+    </style>
 
     <script>
         if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {

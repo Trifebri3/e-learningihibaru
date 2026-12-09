@@ -5,7 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'LMS Dashboard') - Institut Hijau Indonesia</title>
 
-    <!-- Tailwind CSS dengan Konfigurasi Tema Kustom (Light & Dark Mode) -->
+    @php
+        $progTheme = $activeProgramTheme ?? \App\Support\ProgramTheme::palette(null);
+        $progShades = $progTheme['shades'];
+        $useCustomProgramTheme = !($progTheme['is_default'] ?? true);
+    @endphp
+
+    <!-- Tailwind CSS dengan Konfigurasi Tema Kustom (Light & Dark Mode + Tone Warna Program) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -13,6 +19,23 @@
             theme: {
                 extend: {
                     colors: {
+                        @if($useCustomProgramTheme)
+                        emerald: @json($progShades),
+                        teal: @json($progShades),
+                        green: @json($progShades),
+                        eco: {
+                            50: '{{ $progShades['50'] }}',
+                            100: '{{ $progShades['100'] }}',
+                            200: '{{ $progShades['200'] }}',
+                            300: '{{ $progShades['300'] }}',
+                            400: '{{ $progShades['400'] }}',
+                            500: '{{ $progShades['500'] }}',
+                            600: '{{ $progShades['600'] }}',
+                            700: '{{ $progShades['700'] }}',
+                            800: '{{ $progShades['800'] }}',
+                            900: '{{ $progShades['900'] }}',
+                        },
+                        @else
                         eco: {
                             50: '#f4f7f4',
                             100: '#e6ede6',
@@ -22,6 +45,7 @@
                             800: '#2b4c36',
                             900: '#1b3022',
                         },
+                        @endif
                         // Background Off-White hangat khas alam
                         nature: '#faf9f5'
                     }
@@ -29,6 +53,19 @@
             }
         }
     </script>
+    <style data-program-theme="{{ $progTheme['hex'] }}">
+        :root {
+            --emerald-primary: {{ $progShades['600'] }};
+            --prog-50: {{ $progShades['50'] }};
+            --prog-100: {{ $progShades['100'] }};
+            --prog-200: {{ $progShades['200'] }};
+            --prog-600: {{ $progShades['600'] }};
+            --prog-700: {{ $progShades['700'] }};
+            --prog-800: {{ $progShades['800'] }};
+            --prog-900: {{ $progShades['900'] }};
+            --prog-rgb: {{ $progTheme['rgb'] }};
+        }
+    </style>
 
     <!-- Skrip Inisialisasi Deteksi Tema (Mencegah Layar Berkedip Saat Reload) -->
     <script>

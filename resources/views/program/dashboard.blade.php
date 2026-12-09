@@ -7,7 +7,9 @@
 @php
     $masterStorageUrl = 'https://program.instituthijauindonesia.or.id/storage/';
     $bannerUrl = !empty($program['banner_path']) ? $masterStorageUrl . $program['banner_path'] : 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=2000&q=80';
-    $logoUrl = !empty($program['logo_path']) ? $masterStorageUrl . $program['logo_path'] : 'https://ui-avatars.com/api/?name='.urlencode($program['program_name']).'&background=f4f7f4&color=4a7c59&size=200&bold=true';
+    $avatarColorHex = ltrim(($activeProgramTheme['hex'] ?? '#059669'), '#');
+    $avatarBgHex = ltrim(($activeProgramTheme['shades']['50'] ?? '#f4f7f4'), '#');
+    $logoUrl = !empty($program['logo_path']) ? $masterStorageUrl . $program['logo_path'] : 'https://ui-avatars.com/api/?name='.urlencode($program['program_name']).'&background='.$avatarBgHex.'&color='.$avatarColorHex.'&size=200&bold=true';
 @endphp
 
 <div class="max-w-7xl mx-auto pb-12 px-4 sm:px-6">
@@ -27,7 +29,7 @@
                 <span class="inline-block px-3 py-1 mb-2 rounded-md text-[10px] font-black uppercase tracking-widest bg-emerald-600 text-white shadow-lg">
                     Kelas Aktif
                 </span>
-                <h1 class="text-2xl md:text-3xl font-black text-zinc-900 md:text-green dark:text-green uppercase tracking-tight break-words">
+                <h1 class="text-2xl md:text-3xl font-black text-zinc-900 dark:text-white uppercase tracking-tight break-words">
                     {{ $program['program_name'] }}
                 </h1>
             </div>

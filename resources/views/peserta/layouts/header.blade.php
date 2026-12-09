@@ -96,6 +96,20 @@
                                  alt="{{ session('user')['name'] }}">
                         </div>
 
+                        @if(Auth::check() && (Auth::user()->isSuperAdmin() || Auth::user()->isAdminProgram()))
+                            <!-- Tombol Kembali ke Mode Admin (Desktop) -->
+                            <form method="POST" action="{{ route('mode.switch.admin') }}" class="hidden sm:block">
+                                @csrf
+                                <button type="submit"
+                                        class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300 hover:text-white bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-500 px-3.5 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800 transition-all duration-200">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                    </svg>
+                                    <span>Mode Admin</span>
+                                </button>
+                            </form>
+                        @endif
+
                         <!-- Tombol Keluar Desktop -->
                         <form method="POST" action="{{ route('logout') }}" class="hidden sm:block">
                             @csrf
@@ -165,6 +179,15 @@
                     <p class="text-sm font-black text-eco-900 dark:text-zinc-100">{{ session('user')['name'] }}</p>
                     <p class="text-xs font-medium text-eco-700/60 dark:text-zinc-400 mt-0.5">{{ session('user')['email'] }}</p>
                 </div>
+                @if(Auth::check() && (Auth::user()->isSuperAdmin() || Auth::user()->isAdminProgram()))
+                    <form method="POST" action="{{ route('mode.switch.admin') }}" class="w-full">
+                        @csrf
+                        <button type="submit"
+                                class="w-full text-center text-sm font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 py-3 rounded-xl border border-amber-200 dark:border-amber-800 block">
+                            Kembali ke Mode Admin
+                        </button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('logout') }}" class="w-full">
                     @csrf
                     <button type="submit"

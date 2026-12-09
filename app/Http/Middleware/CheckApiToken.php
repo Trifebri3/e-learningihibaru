@@ -15,8 +15,10 @@ class CheckApiToken
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Cek apakah ada 'api_token' di dalam session LMS
-        if (!session()->has('api_token')) {
+        $isSwitchedAdmin = auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->isAdminProgram());
+
+        // Cek apakah ada 'api_token' di dalam session LMS (atau admin yang sedang switch ke mode peserta)
+        if (!session()->has('api_token') && !$isSwitchedAdmin) {
             // Jika tidak ada (belum login), tendang kembali ke halaman login
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu untuk mengakses halaman ini.');
         }

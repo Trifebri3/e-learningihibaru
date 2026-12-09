@@ -288,4 +288,43 @@ class GoogleSsoLoginTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_admin_can_switch_to_participant_mode_and_back_to_admin_panel(): void
+    {
+        $admin = \App\Models\User::create([
+            'name' => 'Admin Switch',
+            'email' => 'switch@instituthijauindonesia.or.id',
+            'password' => bcrypt('password123'),
+            'role' => 'admin_program',
+        ]);
+
+        // 1. Switch ke Mode Peserta
+        $this->actingAs($admin)
+            ->post(route('mode.switch.participant'))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('view_as_participant', true);
+
+        // 2. Dashboard peserta bisa diakses & menampilkan tombol Mode Admin
+        $this->actingAs($admin)
+            ->withSession([
+                'view_as_participant' => true,
+                'user' => [
+                    'id' => $admin->id,
+                    'name' => $admin->name,
+                    'email' => $admin->email,
+                    'avatar' => null,
+                ],
+                'my_programs' => [],
+            ])
+            ->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Mode Admin');
+
+        // 3. Kembali ke Mode Admin
+        $this->actingAs($admin)
+            ->withSession(['view_as_participant' => true])
+            ->post(route('mode.switch.admin'))
+            ->assertRedirect(route('adminprogram.dashboard'))
+            ->assertSessionMissing('view_as_participant');
+    }
 }

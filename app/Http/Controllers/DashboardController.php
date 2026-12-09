@@ -10,13 +10,28 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        $isSwitchedAdmin = auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->isAdminProgram());
+
         // Pengecekan sesi
-        if (!session()->has('api_token')) {
+        if (!session()->has('api_token') && !$isSwitchedAdmin) {
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
         }
 
+        // Pastikan sesi user tersedia jika admin lokal switch ke mode peserta
+        if ($isSwitchedAdmin && !session()->has('user')) {
+            session()->put('user', [
+                'id' => auth()->id(),
+                'name' => auth()->user()->name,
+                'email' => auth()->user()->email,
+                'avatar' => auth()->user()->avatar,
+            ]);
+            session()->put('my_programs', session('my_programs', []));
+        }
+
         // Sinkronisasi berkala data program & profil dari Portal Program
-        AuthController::syncSessionFromMaster();
+        if (session()->has('api_token')) {
+            AuthController::syncSessionFromMaster();
+        }
 
         $userId = session('user')['id'] ?? null;
         $myPrograms = collect(session('my_programs', []));

@@ -264,6 +264,48 @@ class AuthController extends Controller
         return back()->with('error', 'Gagal menyinkronkan data dari Portal Program. Silakan coba lagi.');
     }
 
+    /**
+     * Switch Admin (Super Admin / Admin Program) ke Mode Peserta (User Biasa).
+     */
+    public function switchToParticipant(Request $request)
+    {
+        if (!Auth::check() || (!Auth::user()->isSuperAdmin() && !Auth::user()->isAdminProgram())) {
+            abort(403, 'Hanya Admin yang dapat menggunakan fitur switch mode.');
+        }
+
+        Session::put('view_as_participant', true);
+
+        if (!Session::has('user')) {
+            Session::put('user', [
+                'id' => Auth::id(),
+                'name' => Auth::user()->name,
+                'email' => Auth::user()->email,
+                'avatar' => Auth::user()->avatar,
+            ]);
+            Session::put('my_programs', Session::get('my_programs', []));
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Beralih ke Mode User Biasa (Peserta). Anda dapat kembali ke Mode Admin kapan saja.');
+    }
+
+    /**
+     * Kembalikan Admin dari Mode Peserta ke Panel Admin (Super Admin / Admin Program).
+     */
+    public function switchToAdmin()
+    {
+        if (!Auth::check() || (!Auth::user()->isSuperAdmin() && !Auth::user()->isAdminProgram())) {
+            abort(403, 'Hanya Admin yang dapat kembali ke Mode Admin.');
+        }
+
+        Session::forget('view_as_participant');
+
+        if (Auth::user()->isSuperAdmin()) {
+            return redirect()->route('superadmin.dashboard')->with('success', 'Kembali ke Panel Super Admin.');
+        }
+
+        return redirect()->route('adminprogram.dashboard')->with('success', 'Kembali ke Panel Admin Program.');
+    }
+
     public function logout(Request $request)
     {
         if (Auth::check()) {

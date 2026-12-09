@@ -14,6 +14,8 @@ Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('l
 Route::get('/sso/callback', [AuthController::class, 'ssoCallback'])->name('sso.callback');
 Route::get('/sso/auth', [AuthController::class, 'ssoCallback']);
 Route::post('/sync-session', [AuthController::class, 'syncSession'])->middleware([CheckApiToken::class])->name('session.sync');
+Route::post('/mode/switch-participant', [AuthController::class, 'switchToParticipant'])->name('mode.switch.participant');
+Route::post('/mode/switch-admin', [AuthController::class, 'switchToAdmin'])->name('mode.switch.admin');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/speakers', [App\Http\Controllers\PublicSpeakerController::class, 'index'])->name('public.speakers.index');
 

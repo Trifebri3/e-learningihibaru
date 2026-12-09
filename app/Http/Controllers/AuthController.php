@@ -31,6 +31,7 @@ class AuthController extends Controller
         }
 
         $ssoError = match ($request->query('error')) {
+            'account_not_registered' => 'Akun Google Anda belum terdaftar. E-Learning hanya menerima login — silakan daftar akun terlebih dahulu di Portal Program (program.instituthijauindonesia.or.id).',
             'account_blocked' => 'Akun Anda sedang ditangguhkan/diblokir oleh admin program. Silakan hubungi pihak penyelenggara.',
             'google_failed' => 'Login dengan Google gagal atau dibatalkan. Silakan coba lagi.',
             default => null,

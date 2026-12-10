@@ -92,7 +92,7 @@ class LearningIntelligenceService
                 ->merge($uQuizzes->pluck('total_score')->filter(fn ($s) => is_numeric($s)));
             $avgScore = $scores->count() > 0 ? round((float) $scores->avg(), 2) : 0.0;
 
-            $uMatDone = $matByUser->get($uid, collect())->where('is_completed', true)->count();
+            $uMatDone = $matByUser->get($uid, collect())->filter(fn ($m) => !is_null($m->completed_at))->count();
             $modProgress = $materialsCount > 0 ? round(min(100, ($uMatDone / $totalMaterials) * 100), 2) : 0.0;
 
             $engagement = round(($attRate * 0.30) + ($assignRate * 0.25) + ($modProgress * 0.25) + (min(100, $avgScore) * 0.20), 2);
@@ -208,7 +208,7 @@ class LearningIntelligenceService
             $materials = ClassMaterial::where('course_class_id', $cls->id)->orderBy('order_number')->get();
             $matCompletedCounts = [];
             foreach ($materials as $mat) {
-                $completedUsers = UserMaterialProgress::where('class_material_id', $mat->id)->where('is_completed', true)->count();
+                $completedUsers = UserMaterialProgress::where('class_material_id', $mat->id)->whereNotNull('completed_at')->count();
                 $openedEvents = LearningEvent::where('module_id', $mat->id)->where('event_type', 'module_opened')->get();
                 $openedCount = max($completedUsers, $openedEvents->count());
                 $uniqueOpeners = max($completedUsers, $openedEvents->pluck('user_id')->filter()->unique()->count());

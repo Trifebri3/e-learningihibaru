@@ -177,6 +177,131 @@ class LearningIntelligenceService
     }
 
     /**
+     * Granular Intelligence per CourseClass, per ClassMaterial (Module/Content), and Pre-Test vs Post-Test Gain.
+     */
+    public function computeClassAndModuleIntelligence(int $programId, ?int $courseClassId = null): array
+    {
+        $classesQuery = CourseClass::where('program_id', $programId)->orderBy('execution_date')->orderBy('id');
+        if ($courseClassId) {
+            $classesQuery->where('id', $courseClassId);
+        }
+        $classes = $classesQuery->get();
+        $totalStudents = max(1, ParticipantInsight::where('program_id', $programId)->count());
+
+        $classMetrics = [];
+        $moduleMetrics = [];
+        $prePostComparisons = [];
+
+        foreach ($classes as $cls) {
+            $attIds = Attendance::where('course_class_id', $cls->id)->pluck('id');
+            $attPresent = $attIds->isNotEmpty()
+                ? AttendanceRecord::whereIn('attendance_id', $attIds)->distinct('user_id')->count('user_id')
+                : 0;
+            $attRate = $attIds->isNotEmpty() ? round(min(100, ($attPresent / $totalStudents) * 100), 1) : 0.0;
+
+            $assignIds = Assignment::where('course_class_id', $cls->id)->pluck('id');
+            $assignSubs = $assignIds->isNotEmpty() ? AssignmentSubmission::whereIn('assignment_id', $assignIds)->get() : collect();
+            $assignRate = $assignIds->isNotEmpty()
+                ? round(min(100, ($assignSubs->pluck('user_id')->unique()->count() / $totalStudents) * 100), 1)
+                : 0.0;
+
+            $materials = ClassMaterial::where('course_class_id', $cls->id)->orderBy('order_number')->get();
+            $matCompletedCounts = [];
+            foreach ($materials as $mat) {
+                $completedUsers = UserMaterialProgress::where('class_material_id', $mat->id)->where('is_completed', true)->count();
+                $openedEvents = LearningEvent::where('module_id', $mat->id)->where('event_type', 'module_opened')->get();
+                $openedCount = max($completedUsers, $openedEvents->count());
+                $uniqueOpeners = max($completedUsers, $openedEvents->pluck('user_id')->filter()->unique()->count());
+                $revisitCount = max(0, $openedEvents->count() - $uniqueOpeners);
+                $avgDuration = (int) round((float) (LearningEvent::where('module_id', $mat->id)->where('duration_seconds', '>', 0)->avg('duration_seconds') ?? 0));
+                $completionRate = round(min(100, ($completedUsers / $totalStudents) * 100), 1);
+
+                $matCompletedCounts[] = $completionRate;
+                $flag = ($completionRate < 50 || $revisitCount >= 3) ? 'Perlu Penguatan' : 'Mudah Dipahami';
+
+                $moduleMetrics[] = [
+                    'material_id' => $mat->id,
+                    'course_class_id' => $cls->id,
+                    'course_class_title' => $cls->title,
+                    'order_number' => $mat->order_number,
+                    'title' => $mat->title,
+                    'is_mandatory' => (bool) $mat->is_mandatory,
+                    'opened_count' => $openedCount,
+                    'completed_count' => $completedUsers,
+                    'completion_rate_pct' => $completionRate,
+                    'revisit_count' => $revisitCount,
+                    'avg_duration_seconds' => $avgDuration,
+                    'status_flag' => $flag,
+                ];
+            }
+
+            // Pre-Test vs Post-Test & Quiz Average inside this class
+            $quizzes = Quiz::where('course_class_id', $cls->id)->orderBy('id')->get();
+            $quizIds = $quizzes->pluck('id');
+            $allAttempts = $quizIds->isNotEmpty() ? QuizAttempt::whereIn('quiz_id', $quizIds)->get() : collect();
+            $quizAvg = $allAttempts->count() > 0 ? round((float) $allAttempts->avg('total_score'), 1) : 0.0;
+
+            $preQuiz = $quizzes->first(fn ($q) => preg_match('/pre[\s\-_]?test|awal/i', $q->title)) ?? ($quizzes->count() >= 2 ? $quizzes->first() : null);
+            $postQuiz = $quizzes->first(fn ($q) => preg_match('/post[\s\-_]?test|akhir/i', $q->title)) ?? ($quizzes->count() >= 2 ? $quizzes->last() : null);
+
+            if ($preQuiz && $postQuiz && $preQuiz->id !== $postQuiz->id) {
+                $preAttempts = QuizAttempt::where('quiz_id', $preQuiz->id)->get()->groupBy('user_id');
+                $postAttempts = QuizAttempt::where('quiz_id', $postQuiz->id)->get()->groupBy('user_id');
+
+                $preAvg = round((float) (QuizAttempt::where('quiz_id', $preQuiz->id)->avg('total_score') ?? 0), 1);
+                $postAvg = round((float) (QuizAttempt::where('quiz_id', $postQuiz->id)->avg('total_score') ?? 0), 1);
+                $gain = round($postAvg - $preAvg, 1);
+                $normGain = ($preAvg < 100) ? round((($postAvg - $preAvg) / (100 - $preAvg)) * 100, 1) : 0.0;
+
+                $improvedUsers = 0;
+                $pairedUsers = 0;
+                foreach ($preAttempts as $uid => $pList) {
+                    if ($postAttempts->has($uid)) {
+                        $pairedUsers++;
+                        $uPre = (float) $pList->max('total_score');
+                        $uPost = (float) $postAttempts->get($uid)->max('total_score');
+                        if ($uPost > $uPre) {
+                            $improvedUsers++;
+                        }
+                    }
+                }
+
+                $prePostComparisons[] = [
+                    'course_class_id' => $cls->id,
+                    'course_class_title' => $cls->title,
+                    'pre_quiz_title' => $preQuiz->title,
+                    'post_quiz_title' => $postQuiz->title,
+                    'pre_avg' => $preAvg,
+                    'post_avg' => $postAvg,
+                    'learning_gain' => $gain,
+                    'normalized_gain_pct' => $normGain,
+                    'paired_users' => $pairedUsers,
+                    'improved_users' => $improvedUsers,
+                ];
+            }
+
+            $classMetrics[] = [
+                'course_class_id' => $cls->id,
+                'title' => $cls->title,
+                'execution_date' => optional($cls->execution_date)->format('d M Y'),
+                'materials_count' => $materials->count(),
+                'quizzes_count' => $quizzes->count(),
+                'assignments_count' => $assignIds->count(),
+                'attendance_rate_pct' => $attRate,
+                'assignment_rate_pct' => $assignRate,
+                'module_completion_pct' => count($matCompletedCounts) > 0 ? round(array_sum($matCompletedCounts) / count($matCompletedCounts), 1) : 0.0,
+                'quiz_avg_score' => $quizAvg,
+            ];
+        }
+
+        return [
+            'classes' => $classMetrics,
+            'modules' => $moduleMetrics,
+            'pre_post_tests' => $prePostComparisons,
+        ];
+    }
+
+    /**
      * Classical Test Theory (CTT) Item Analysis per quiz question.
      */
     public function analyzeQuizItems(int $quizId): array

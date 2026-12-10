@@ -131,6 +131,17 @@ class ClassroomController extends Controller
             $isCompleted = \App\Models\UserMaterialProgress::where('user_id', $userId)
                 ->where('class_material_id', $material->id)
                 ->exists();
+
+            try {
+                app(\App\Services\LearningIntelligenceService::class)->trackEvent(
+                    (int) $userId,
+                    'module_opened',
+                    (int) $courseClass->program_id,
+                    (int) $courseClass->id,
+                    (int) $material->id
+                );
+            } catch (\Throwable $e) {
+            }
         }
 
         return view('participant.materials.show', compact('material', 'courseClass', 'isCompleted'));
@@ -161,6 +172,17 @@ class ClassroomController extends Controller
             ]);
             if ($progress->wasRecentlyCreated) {
                 \App\Models\ActivityLog::log($userId, $courseClass->program_id, 'Membaca Materi', "Membaca bahan bacaan \"{$material->title}\" pada kelas \"{$courseClass->title}\".");
+            }
+
+            try {
+                app(\App\Services\LearningIntelligenceService::class)->trackEvent(
+                    (int) $userId,
+                    'module_completed',
+                    (int) $courseClass->program_id,
+                    (int) $courseClass->id,
+                    (int) $material->id
+                );
+            } catch (\Throwable $e) {
             }
         }
 

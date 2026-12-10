@@ -14,10 +14,16 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-            <form method="GET" action="{{ route('adminprogram.intelligence.index') }}" class="flex items-center gap-2">
+            <form method="GET" action="{{ route('adminprogram.intelligence.index') }}" class="flex flex-wrap items-center gap-2">
                 <select name="program_id" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
                     @foreach($availablePrograms as $pid)
                         <option value="{{ $pid }}" @selected($programId == $pid)>Program #{{ $pid }}</option>
+                    @endforeach
+                </select>
+                <select name="course_class_id" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+                    <option value="">Semua Kelas</option>
+                    @foreach($allClasses as $clsItem)
+                        <option value="{{ $clsItem->id }}" @selected($courseClassId == $clsItem->id)>{{ $clsItem->title }}</option>
                     @endforeach
                 </select>
             </form>
@@ -68,6 +74,7 @@
     <!-- Tabs -->
     <div class="flex flex-wrap gap-2 bg-white dark:bg-zinc-900 p-2 rounded-2xl border border-slate-200 dark:border-zinc-800 w-fit">
         <button type="button" onclick="showTab('overview')" id="tab-btn-overview" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white cursor-pointer">Profil &amp; Learning Support</button>
+        <button type="button" onclick="showTab('classes')" id="tab-btn-classes" class="px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-50 cursor-pointer">Per Kelas, Modul &amp; Pre/Post-Test</button>
         <button type="button" onclick="showTab('assessment')" id="tab-btn-assessment" class="px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-50 cursor-pointer">Assessment Intelligence (Per Soal)</button>
         <button type="button" onclick="showTab('interventions')" id="tab-btn-interventions" class="px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-50 cursor-pointer">Intervention &amp; AI Buddy</button>
     </div>
@@ -141,6 +148,114 @@
             </table>
         </div>
         <div>{{ $participants->links() }}</div>
+    </div>
+
+    <!-- TAB 1B: PER KELAS, PER MODUL/KONTEN & PRE-TEST VS POST-TEST -->
+    <div id="tab-panel-classes" class="hidden space-y-6">
+        <!-- Pre-Test vs Post-Test Learning Gain -->
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 space-y-4">
+            <div>
+                <h2 class="text-base font-black text-slate-900 dark:text-white">Evaluasi Pre-Test vs Post-Test (Learning Gain)</h2>
+                <p class="text-xs text-slate-500">Perbandingan capaian awal dan akhir peserta per kelas untuk mengukur efektivitas pembelajaran.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                @forelse($classModuleIntel['pre_post_tests'] ?? [] as $pp)
+                    <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-black text-slate-900">{{ $pp['course_class_title'] }}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $pp['learning_gain'] >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700' }}">
+                                Gain: {{ $pp['learning_gain'] >= 0 ? '+' : '' }}{{ $pp['learning_gain'] }} poin ({{ $pp['normalized_gain_pct'] }}%)
+                            </span>
+                        </div>
+                        <div class="text-[11px] text-slate-500">{{ $pp['pre_quiz_title'] }} ({{ $pp['pre_avg'] }}) &rarr; {{ $pp['post_quiz_title'] }} ({{ $pp['post_avg'] }})</div>
+                        <div class="text-xs font-bold text-emerald-800">{{ $pp['improved_users'] }} dari {{ $pp['paired_users'] }} peserta mengalami peningkatan skor.</div>
+                    </div>
+                @empty
+                    <div class="col-span-2 text-xs text-slate-400 py-3">Belum ada pasangan kuis Pre-Test dan Post-Test pada kelas yang dipilih (buat minimal 2 kuis atau beri nama "Pre-Test" dan "Post-Test").</div>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- Performa Per Kelas -->
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 space-y-4">
+            <h2 class="text-base font-black text-slate-900 dark:text-white">Analitik Per Kelas</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 uppercase text-[11px]">
+                            <th class="py-2.5 pr-3">Nama Kelas</th>
+                            <th class="py-2.5 px-3">Tanggal</th>
+                            <th class="py-2.5 px-3">Komponen</th>
+                            <th class="py-2.5 px-3">Kehadiran</th>
+                            <th class="py-2.5 px-3">Tugas</th>
+                            <th class="py-2.5 px-3">Modul Selesai</th>
+                            <th class="py-2.5 pl-3">Rata-rata Kuis</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($classModuleIntel['classes'] ?? [] as $cm)
+                            <tr>
+                                <td class="py-2.5 pr-3 font-bold text-slate-900 dark:text-white">{{ $cm['title'] }}</td>
+                                <td class="py-2.5 px-3 text-slate-500">{{ $cm['execution_date'] ?? '-' }}</td>
+                                <td class="py-2.5 px-3 text-slate-600">{{ $cm['materials_count'] }} Modul &bull; {{ $cm['assignments_count'] }} Tugas &bull; {{ $cm['quizzes_count'] }} Kuis</td>
+                                <td class="py-2.5 px-3 font-bold text-emerald-700">{{ $cm['attendance_rate_pct'] }}%</td>
+                                <td class="py-2.5 px-3 font-bold text-sky-700">{{ $cm['assignment_rate_pct'] }}%</td>
+                                <td class="py-2.5 px-3 font-bold text-indigo-700">{{ $cm['module_completion_pct'] }}%</td>
+                                <td class="py-2.5 pl-3 font-black text-slate-900 dark:text-white">{{ $cm['quiz_avg_score'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada kelas pada program ini.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Analitik Per Konten / Modul -->
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 space-y-4">
+            <div>
+                <h2 class="text-base font-black text-slate-900 dark:text-white">Analitik Per Konten / Modul Pembelajaran</h2>
+                <p class="text-xs text-slate-500">Mendeteksi modul mana yang paling sulit dipahami (banyak diulang/revisit atau tingkat penyelesaian rendah).</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 uppercase text-[11px]">
+                            <th class="py-2.5 pr-3">Kelas &amp; Modul</th>
+                            <th class="py-2.5 px-3">Dibuka</th>
+                            <th class="py-2.5 px-3">Selesai</th>
+                            <th class="py-2.5 px-3">Diulang (Revisit)</th>
+                            <th class="py-2.5 px-3">Durasi Rata-rata</th>
+                            <th class="py-2.5 pl-3">Status Pemahaman</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($classModuleIntel['modules'] ?? [] as $mm)
+                            @php
+                                $mBadge = $mm['status_flag'] === 'Perlu Penguatan'
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                            @endphp
+                            <tr>
+                                <td class="py-2.5 pr-3">
+                                    <div class="font-bold text-slate-900 dark:text-white">#{{ $mm['order_number'] }} {{ $mm['title'] }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ $mm['course_class_title'] }} {{ $mm['is_mandatory'] ? '• Wajib' : '' }}</div>
+                                </td>
+                                <td class="py-2.5 px-3 font-semibold text-slate-700">{{ $mm['opened_count'] }}x</td>
+                                <td class="py-2.5 px-3 font-bold text-emerald-700">{{ $mm['completed_count'] }} ({{ $mm['completion_rate_pct'] }}%)</td>
+                                <td class="py-2.5 px-3 font-semibold text-amber-700">{{ $mm['revisit_count'] }}x</td>
+                                <td class="py-2.5 px-3 text-slate-500">{{ $mm['avg_duration_seconds'] }} dtk</td>
+                                <td class="py-2.5 pl-3">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border {{ $mBadge }}">{{ $mm['status_flag'] }}</span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada materi/modul pada kelas ini.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <!-- TAB 2: ASSESSMENT INTELLIGENCE (CTT PER SOAL) -->
@@ -235,7 +350,7 @@
 
 <script>
 function showTab(name) {
-    ['overview', 'assessment', 'interventions'].forEach(t => {
+    ['overview', 'classes', 'assessment', 'interventions'].forEach(t => {
         document.getElementById('tab-panel-' + t).classList.toggle('hidden', t !== name);
         const btn = document.getElementById('tab-btn-' + t);
         if (t === name) {

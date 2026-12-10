@@ -41,6 +41,10 @@ class SmartLmsIntelligenceController extends Controller
 
         $overview = $this->intelligenceService->computeProgramIntelligence($programId);
 
+        $courseClassId = $request->integer('course_class_id') ?: null;
+        $allClasses = CourseClass::where('program_id', $programId)->orderBy('execution_date')->get(['id', 'title']);
+        $classModuleIntel = $this->intelligenceService->computeClassAndModuleIntelligence($programId, $courseClassId);
+
         $participants = ParticipantInsight::query()
             ->with('user:id,name,email')
             ->where('program_id', $programId)
@@ -72,8 +76,11 @@ class SmartLmsIntelligenceController extends Controller
 
         return view('adminprogram.intelligence.index', compact(
             'programId',
+            'courseClassId',
+            'allClasses',
             'availablePrograms',
             'overview',
+            'classModuleIntel',
             'participants',
             'questionAnalytics',
             'interventions',

@@ -60,7 +60,7 @@ class SmartLmsIntelligenceTest extends TestCase
 
         $quiz = Quiz::create([
             'course_class_id' => $class->id,
-            'title' => 'Kuis Modul 2',
+            'title' => 'Pre-Test Modul 2',
             'start_time' => now()->subHour(),
             'end_time' => now()->addHour(),
             'duration_minutes' => 30,
@@ -70,6 +70,30 @@ class SmartLmsIntelligenceTest extends TestCase
                 ['question' => 'Apa prinsip utama ekonomi sirkular?', 'correct_answer' => 'A'],
                 ['question' => 'Soal sangat sulit tanpa konteks?', 'correct_answer' => 'C'],
             ],
+        ]);
+
+        $postQuiz = Quiz::create([
+            'course_class_id' => $class->id,
+            'title' => 'Post-Test Modul 2',
+            'start_time' => now()->subHour(),
+            'end_time' => now()->addHour(),
+            'duration_minutes' => 30,
+            'passing_grade' => 70,
+            'max_attempts' => 2,
+            'questions_schema' => [
+                ['question' => 'Apa prinsip utama ekonomi sirkular?', 'correct_answer' => 'A'],
+            ],
+        ]);
+
+        QuizAttempt::create([
+            'quiz_id' => $postQuiz->id,
+            'user_id' => $studentHigh->id,
+            'attempt_number' => 1,
+            'answers_data' => [0 => 'A'],
+            'started_at' => now()->subMinutes(10),
+            'finished_at' => now()->subMinutes(5),
+            'total_score' => 90,
+            'status' => 'graded',
         ]);
 
         QuizAttempt::create([
@@ -169,5 +193,13 @@ class SmartLmsIntelligenceTest extends TestCase
             'event_type' => 'module_opened',
             'duration_seconds' => 120,
         ]);
+
+        // 4. Per-Class, Per-Module & Pre-Test vs Post-Test Gain
+        $classIntel = app(LearningIntelligenceService::class)->computeClassAndModuleIntelligence(12, $class->id);
+        $this->assertCount(1, $classIntel['classes']);
+        $this->assertCount(1, $classIntel['modules']);
+        $this->assertCount(1, $classIntel['pre_post_tests']);
+        $this->assertSame(40.0, $classIntel['pre_post_tests'][0]['learning_gain']);
+        $this->assertSame(1, $classIntel['pre_post_tests'][0]['improved_users']);
     }
 }

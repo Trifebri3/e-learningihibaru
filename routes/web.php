@@ -60,7 +60,10 @@ Route::middleware([RoleMiddleware::class . ':super_admin'])->prefix('superadmin'
     Route::get('/complaints/export/pdf', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'exportPdf'])->name('complaints.export_pdf');
     Route::get('/complaints/export/csv', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'exportCsv'])->name('complaints.export_csv');
     Route::get('/complaints', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'index'])->name('complaints.index');
+    Route::post('/complaints', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'store'])->name('complaints.store');
     Route::get('/complaints/{id}', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'show'])->name('complaints.show');
+    Route::match(['put', 'patch'], '/complaints/{id}', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'update'])->name('complaints.update');
+    Route::delete('/complaints/{id}', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'destroy'])->name('complaints.destroy');
     Route::post('/complaints/{id}/response', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'storeResponse'])->name('complaints.response');
 
 });
@@ -140,7 +143,10 @@ Route::resource('programs.resources', ProgramResourceController::class);
     Route::get('/complaints/export/pdf', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'exportPdf'])->name('complaints.export_pdf');
     Route::get('/complaints/export/csv', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'exportCsv'])->name('complaints.export_csv');
     Route::get('/complaints', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'index'])->name('complaints.index');
+    Route::post('/complaints', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'store'])->name('complaints.store');
     Route::get('/complaints/{id}', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'show'])->name('complaints.show');
+    Route::match(['put', 'patch'], '/complaints/{id}', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'update'])->name('complaints.update');
+    Route::delete('/complaints/{id}', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'destroy'])->name('complaints.destroy');
     Route::post('/complaints/{id}/response', [App\Http\Controllers\AdminProgram\AdminComplaintController::class, 'storeResponse'])->name('complaints.response');
 
     // Rute Monitoring Program & E-Raport Admin

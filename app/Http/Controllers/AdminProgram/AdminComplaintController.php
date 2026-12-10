@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Complaint;
 use App\Mail\ComplaintRespondedMail;
+use App\Services\CareClientService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -92,10 +93,96 @@ class AdminComplaintController extends Controller
             Log::error('Gagal mengirim email tanggapan pengaduan: ' . $e->getMessage());
         }
 
+        // Sinkronisasi status & tanggapan ke CARE
+        CareClientService::syncComplaintStatus($complaint->id, $request->status, $request->admin_response);
+
         // Redirect kembali berdasarkan login admin
         $routeName = Auth::user()->isSuperAdmin() ? 'superadmin.complaints.index' : 'adminprogram.complaints.index';
 
         return redirect()->route($routeName)->with('success', 'Tanggapan berhasil disimpan dan peserta telah dinotifikasi via email!');
+    }
+
+    /**
+     * Buat Pengaduan Baru oleh Admin (CRUD Create)
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'user_name' => 'required|string|max:255',
+            'user_email' => 'required|email|max:255',
+            'type' => 'required|in:IT,PROGRAM,PELANGGARAN,LAINNYA',
+            'program_id' => 'nullable|integer',
+            'program_name' => 'nullable|string|max:255',
+            'offender_name' => 'nullable|string|max:255',
+            'subject' => 'required|string|max:255',
+            'content' => 'required|string',
+            'evidence_link' => 'nullable|string|max:1000',
+        ]);
+
+        if (!Auth::user()->isSuperAdmin()) {
+            $manageableIds = Auth::user()->getManageableProgramIds();
+            if (!empty($validated['program_id']) && !in_array((int) $validated['program_id'], $manageableIds, true)) {
+                abort(403, 'Akses Ditolak.');
+            }
+        }
+
+        $complaint = Complaint::create([
+            'user_id' => Auth::id() ?? 0,
+            'user_name' => $validated['user_name'],
+            'user_email' => $validated['user_email'],
+            'type' => $validated['type'],
+            'program_id' => $validated['program_id'] ?? null,
+            'program_name' => $validated['program_name'] ?? null,
+            'offender_name' => $validated['type'] === 'PELANGGARAN' ? ($validated['offender_name'] ?? null) : null,
+            'subject' => $validated['subject'],
+            'content' => $validated['content'],
+            'evidence_link' => $validated['evidence_link'] ?? null,
+            'status' => 'pending',
+        ]);
+
+        $routeName = Auth::user()->isSuperAdmin() ? 'superadmin.complaints.index' : 'adminprogram.complaints.index';
+        return redirect()->route($routeName)->with('success', 'Pengaduan #' . $complaint->id . ' berhasil ditambahkan.');
+    }
+
+    /**
+     * Perbarui Pengaduan (CRUD Update)
+     */
+    public function update(Request $request, $id)
+    {
+        $complaint = Complaint::findOrFail($id);
+        $this->verifyOwnership($complaint);
+
+        $validated = $request->validate([
+            'type' => 'sometimes|in:IT,PROGRAM,PELANGGARAN,LAINNYA',
+            'subject' => 'sometimes|string|max:255',
+            'content' => 'sometimes|string',
+            'status' => 'sometimes|in:pending,processed,resolved',
+            'admin_response' => 'nullable|string',
+        ]);
+
+        if (!empty($validated['admin_response'])) {
+            $validated['responded_by'] = Auth::id();
+            $validated['responded_at'] = $complaint->responded_at ?? now();
+        }
+
+        $complaint->update($validated);
+        CareClientService::syncComplaintStatus($complaint->id, $complaint->status, $validated['admin_response'] ?? null);
+
+        $routeName = Auth::user()->isSuperAdmin() ? 'superadmin.complaints.index' : 'adminprogram.complaints.index';
+        return redirect()->route($routeName)->with('success', 'Data pengaduan berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus Pengaduan (CRUD Delete)
+     */
+    public function destroy($id)
+    {
+        $complaint = Complaint::findOrFail($id);
+        $this->verifyOwnership($complaint);
+        $complaint->delete();
+
+        $routeName = Auth::user()->isSuperAdmin() ? 'superadmin.complaints.index' : 'adminprogram.complaints.index';
+        return redirect()->route($routeName)->with('success', 'Data pengaduan berhasil dihapus.');
     }
 
     /**

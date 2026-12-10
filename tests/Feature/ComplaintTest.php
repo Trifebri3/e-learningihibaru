@@ -193,4 +193,61 @@ class ComplaintTest extends TestCase
         $responseCsv->assertStatus(200);
         $responseCsv->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
     }
+
+    public function test_complaints_full_crud_api_for_care_integration()
+    {
+        $headers = ['X-CARE-CLIENT-KEY' => env('CARE_CLIENT_KEY', 'ihi-care-integration-key')];
+
+        // 1. Unauthorized without key
+        $this->getJson('/api/v1/complaints')->assertStatus(401);
+
+        // 2. Create via API
+        $createResp = $this->postJson('/api/v1/complaints', [
+            'user_id' => 77,
+            'user_name' => 'Rina Kartika',
+            'user_email' => 'rina@example.com',
+            'type' => 'PROGRAM',
+            'program_id' => 12,
+            'program_name' => 'Green Leadership Indonesia',
+            'subject' => 'Kuis modul 2 tidak terbuka',
+            'content' => 'Saat klik mulai kuis muncul pesan loading terus.',
+            'sync_to_care' => false,
+        ], $headers)->assertStatus(201)->assertJsonPath('success', true);
+
+        $complaintId = $createResp->json('data.id');
+        $this->assertNotNull($complaintId);
+
+        // 3. Read list & detail
+        $this->getJson('/api/v1/complaints?status=pending&search=Rina', $headers)
+            ->assertOk()
+            ->assertJsonPath('summary.total', 1);
+
+        $this->getJson("/api/v1/complaints/{$complaintId}", $headers)
+            ->assertOk()
+            ->assertJsonPath('data.subject', 'Kuis modul 2 tidak terbuka');
+
+        // 4. Update & Respond (simulating CARE handling)
+        $this->patchJson("/api/v1/complaints/{$complaintId}", [
+            'status' => 'processed',
+        ], $headers)->assertOk()->assertJsonPath('data.status', 'processed');
+
+        $this->postJson("/api/v1/complaints/{$complaintId}/respond", [
+            'admin_response' => 'Akses kuis sudah kami reset, silakan coba kembali.',
+            'status' => 'resolved',
+            'notify_email' => true,
+        ], $headers)->assertOk()->assertJsonPath('data.status', 'resolved');
+
+        $this->assertDatabaseHas('complaints', [
+            'id' => $complaintId,
+            'status' => 'resolved',
+            'admin_response' => 'Akses kuis sudah kami reset, silakan coba kembali.',
+        ]);
+
+        // 5. Delete via API
+        $this->deleteJson("/api/v1/complaints/{$complaintId}", [], $headers)
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseMissing('complaints', ['id' => $complaintId]);
+    }
 }

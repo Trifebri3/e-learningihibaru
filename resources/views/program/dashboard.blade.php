@@ -5,18 +5,29 @@
 @section('content')
 
 @php
-    $masterStorageUrl = 'https://program.instituthijauindonesia.or.id/storage/';
-    $bannerUrl = !empty($program['banner_path']) ? $masterStorageUrl . $program['banner_path'] : 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=2000&q=80';
+    $bannerUrls = !empty($program['banner_path'])
+        ? \App\Services\ImageOptimizationService::resolveMasterStorageUrls($program['banner_path'])
+        : ['desktop' => 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80&fm=webp', 'mobile' => 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=768&q=80&fm=webp'];
+    $bannerUrl = $bannerUrls['desktop'];
+    $bannerMobileUrl = $bannerUrls['mobile'];
     $avatarColorHex = ltrim(($activeProgramTheme['hex'] ?? '#059669'), '#');
     $avatarBgHex = ltrim(($activeProgramTheme['shades']['50'] ?? '#f4f7f4'), '#');
-    $logoUrl = !empty($program['logo_path']) ? $masterStorageUrl . $program['logo_path'] : 'https://ui-avatars.com/api/?name='.urlencode($program['program_name']).'&background='.$avatarBgHex.'&color='.$avatarColorHex.'&size=200&bold=true';
+    $logoUrl = !empty($program['logo_path']) ? 'https://program.instituthijauindonesia.or.id/storage/' . ltrim($program['logo_path'], '/') : 'https://ui-avatars.com/api/?name='.urlencode($program['program_name']).'&background='.$avatarBgHex.'&color='.$avatarColorHex.'&size=200&bold=true';
 @endphp
 
 <div class="max-w-7xl mx-auto pb-12 px-4 sm:px-6">
 
     <div class="relative bg-white dark:bg-zinc-900 shadow-xl rounded-2xl overflow-hidden mt-6 border border-emerald-100/60 dark:border-zinc-800">
-        <div class="h-56 w-full bg-zinc-800 relative">
-            <img src="{{ $bannerUrl }}" alt="Banner" class="w-full h-full object-cover">
+        <div class="h-56 w-full bg-zinc-800 relative" style="aspect-ratio: 3 / 1;">
+            <x-responsive-banner
+                :src="$bannerUrl"
+                :mobileSrc="$bannerMobileUrl"
+                :alt="'Banner ' . $program['program_name']"
+                :width="1200"
+                :height="400"
+                sizes="(max-width: 768px) 100vw, 1200px"
+                :priority="true"
+                imgClass="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent"></div>
         </div>
         
@@ -293,8 +304,16 @@
                         }
                     @endphp
                     <div class="bg-white dark:bg-zinc-900 rounded-2xl border {{ $isClassBlocked ? 'border-zinc-200 dark:border-zinc-800 opacity-50' : 'border-zinc-200 dark:border-zinc-800 hover:border-emerald-500 dark:hover:border-emerald-500' }} shadow-sm overflow-hidden transition-all group">
-                        <div class="h-40 bg-zinc-900 overflow-hidden relative">
-                            <img src="{{ asset('storage/'.$class->banner_path) }}" class="w-full h-full object-cover {{ $isClassBlocked ? '' : 'group-hover:scale-105' }} transition duration-500" alt="Class Banner">
+                        <div class="h-40 bg-zinc-900 overflow-hidden relative" style="aspect-ratio: 16 / 9;">
+                            @if($class->banner_path)
+                                <x-responsive-banner
+                                    :path="$class->banner_path"
+                                    :alt="$class->title"
+                                    :width="1200"
+                                    :height="675"
+                                    sizes="(max-width: 768px) 100vw, 400px"
+                                    imgClass="w-full h-full object-cover {{ $isClassBlocked ? '' : 'group-hover:scale-105' }} transition duration-500" />
+                            @endif
                             
                             <div class="absolute top-3 right-3 z-10 flex gap-1.5">
                                 @if($isClassBlocked)

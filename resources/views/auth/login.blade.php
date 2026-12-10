@@ -44,8 +44,13 @@
                 <div class="relative inline-block w-full max-w-md mx-auto group">
                     <div class="absolute inset-0 bg-eco-600 rounded-[2rem] rotate-3 scale-102 opacity-20 group-hover:rotate-1 transition-transform duration-500"></div>
 
-                    <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80"
+                    <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80&fm=webp"
                          alt="Aktivitas Belajar Mahasiswa"
+                         width="800"
+                         height="533"
+                         loading="eager"
+                         fetchpriority="high"
+                         decoding="async"
                          class="w-full h-64 object-cover rounded-[2rem] shadow-xl border-4 border-eco-700/50 transform -rotate-2 group-hover:rotate-0 transition-transform duration-500">
 
                     <div class="absolute -bottom-4 -right-4 bg-white text-eco-900 px-4 py-2 rounded-2xl shadow-lg flex items-center gap-2 border border-eco-100 transform rotate-3">
@@ -75,8 +80,11 @@
         <div class="col-span-12 md:col-span-6 lg:col-span-5 flex flex-col justify-center py-12 px-6 sm:px-12 md:px-8 lg:px-12 bg-white relative">
 
             <div class="mb-8 text-center md:text-left">
-                <img src="https://program.instituthijauindonesia.or.id/images/logo.webp"
+                <img src="{{ asset('images/logo-sm.webp') }}"
                      alt="Logo Institut Hijau Indonesia"
+                     width="200"
+                     height="112"
+                     decoding="async"
                      class="h-16 w-auto object-contain mx-auto md:mx-0 transition-transform hover:scale-105 duration-300">
             </div>
 

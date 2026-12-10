@@ -74,14 +74,22 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 @forelse($programs as $prog)
                     @php
-                        $masterStorageUrl = 'https://program.instituthijauindonesia.or.id/storage/';
-                        $bannerUrl = !empty($prog['banner_path']) ? $masterStorageUrl . $prog['banner_path'] : 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=800&q=80';
+                        $bannerUrls = !empty($prog['banner_path'])
+                            ? \App\Services\ImageOptimizationService::resolveMasterStorageUrls($prog['banner_path'])
+                            : ['desktop' => 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=800&q=80&fm=webp', 'mobile' => 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=640&q=80&fm=webp'];
                     @endphp
                     <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/60 dark:border-zinc-800/80 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-emerald-500/50 transition-all duration-300 group">
                         <div>
                             <!-- Banner -->
-                            <div class="h-32 w-full relative overflow-hidden bg-zinc-800">
-                                <img src="{{ $bannerUrl }}" alt="Banner" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="h-32 w-full relative overflow-hidden bg-zinc-800" style="aspect-ratio: 3 / 1;">
+                                <x-responsive-banner
+                                    :src="$bannerUrls['desktop']"
+                                    :mobileSrc="$bannerUrls['mobile']"
+                                    :alt="'Banner ' . ($prog['name'] ?? $prog['program_name'] ?? '')"
+                                    :width="1200"
+                                    :height="400"
+                                    sizes="(max-width: 768px) 100vw, 600px"
+                                    imgClass="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
                                 <span class="absolute top-4 right-4 px-2.5 py-1 bg-emerald-600 text-white font-black text-[9px] uppercase tracking-wider rounded-lg shadow-md">
                                     ID: {{ $prog['id'] }}

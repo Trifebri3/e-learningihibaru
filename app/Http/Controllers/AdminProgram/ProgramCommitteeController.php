@@ -4,6 +4,7 @@ namespace App\Http\Controllers\AdminProgram;
 
 use App\Http\Controllers\Controller;
 use App\Models\ProgramCommittee;
+use App\Services\ImageOptimizationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -127,7 +128,7 @@ class ProgramCommitteeController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('committee_photos', 'public');
+            $photoPath = ImageOptimizationService::storeOptimizedPhoto($request->file('photo'), 'committee_photos');
         }
 
         $socialMedia = $request->input('social') ? array_filter($request->input('social')) : null;
@@ -221,10 +222,8 @@ class ProgramCommitteeController extends Controller
 
         $photoPath = $committee->photo_path;
         if ($request->hasFile('photo')) {
-            if ($photoPath) {
-                Storage::disk('public')->delete($photoPath);
-            }
-            $photoPath = $request->file('photo')->store('committee_photos', 'public');
+            ImageOptimizationService::deleteWithVariants($photoPath);
+            $photoPath = ImageOptimizationService::storeOptimizedPhoto($request->file('photo'), 'committee_photos');
         }
 
         $socialMedia = $request->input('social') ? array_filter($request->input('social')) : null;

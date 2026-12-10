@@ -39,8 +39,11 @@
 
             {{-- Komponen Logo Instansi/Program --}}
             <div class="order-1 md:order-2 flex-shrink-0 self-start md:self-center bg-white/10 dark:bg-zinc-800/50 p-3 rounded-2xl border border-white/10 dark:border-zinc-700/30 backdrop-blur-sm shadow-inner transition-transform duration-300 hover:scale-105">
-                <img src="{{ asset('images/logo.webp') }}"
+                <img src="{{ asset('images/logo-sm.webp') }}"
                      alt="Logo Institut Hijau Indonesia"
+                     width="112"
+                     height="63"
+                     decoding="async"
                      class="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 object-contain filter brightness-100 dark:brightness-95"
                      loading="eager">
             </div>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\CourseClass;
 use App\Models\ClassSpeaker;
+use App\Services\ImageOptimizationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
@@ -108,7 +109,7 @@ class CourseClassController extends Controller
             // 3. Upload Banner (Jika ada)
             $bannerPath = null;
             if ($request->hasFile('banner')) {
-                $bannerPath = $request->file('banner')->store('class_banners', 'public');
+                $bannerPath = ImageOptimizationService::storeOptimizedBanner($request->file('banner'), 'class_banners');
             }
 
             // 4. Siapkan JSON Konten Tambahan
@@ -149,7 +150,7 @@ class CourseClassController extends Controller
                         // Upload foto speaker jika ada
                         $photoPath = null;
                         if (isset($speakerData['photo'])) {
-                            $photoPath = $speakerData['photo']->store('speaker_photos', 'public');
+                            $photoPath = ImageOptimizationService::storeOptimizedPhoto($speakerData['photo'], 'speaker_photos');
                         }
 
                         // Format JSON Sosial media (buang jika kosong)
@@ -239,10 +240,8 @@ class CourseClassController extends Controller
             // 1. Update Banner (Hapus yang lama jika ada gambar baru)
             $bannerPath = $courseClass->banner_path;
             if ($request->hasFile('banner')) {
-                if ($bannerPath) {
-                    Storage::disk('public')->delete($bannerPath);
-                }
-                $bannerPath = $request->file('banner')->store('class_banners', 'public');
+                ImageOptimizationService::deleteWithVariants($bannerPath);
+                $bannerPath = ImageOptimizationService::storeOptimizedBanner($request->file('banner'), 'class_banners');
             }
 
             // 2. Susun ulang JSON Konten Tambahan
@@ -284,8 +283,8 @@ class CourseClassController extends Controller
                             // Upload foto baru jika ada
                             $photoPath = $speaker->photo_path;
                             if (isset($speakerData['photo'])) {
-                                if ($photoPath) Storage::disk('public')->delete($photoPath);
-                                $photoPath = $speakerData['photo']->store('speaker_photos', 'public');
+                                ImageOptimizationService::deleteWithVariants($photoPath);
+                                $photoPath = ImageOptimizationService::storeOptimizedPhoto($speakerData['photo'], 'speaker_photos');
                             }
 
                             $socialMedia = isset($speakerData['social']) ? array_filter($speakerData['social']) : null;
@@ -315,7 +314,7 @@ class CourseClassController extends Controller
                             // Upload foto baru jika ada
                             $photoPath = null;
                             if (isset($speakerData['photo'])) {
-                                $photoPath = $speakerData['photo']->store('speaker_photos', 'public');
+                                $photoPath = ImageOptimizationService::storeOptimizedPhoto($speakerData['photo'], 'speaker_photos');
                             }
 
                             $socialMedia = isset($speakerData['social']) ? array_filter($speakerData['social']) : null;

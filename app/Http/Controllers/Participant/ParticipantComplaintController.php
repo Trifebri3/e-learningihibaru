@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Complaint;
 use App\Models\User;
+use App\Services\CareClientService;
 use App\Mail\ComplaintSubmittedMail;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Mail;
@@ -125,6 +126,33 @@ class ParticipantComplaintController extends Controller
             Mail::to($complaint->user_email)->send(new ComplaintSubmittedMail($complaint));
         } catch (\Exception $e) {
             Log::error('Gagal mengirim email pengaduan: ' . $e->getMessage());
+        }
+
+        // 3.5 Teruskan salinan pengaduan secara senyap ke CARE (Centralized Service Gateway)
+        try {
+            if (!app()->runningUnitTests()) {
+                CareClientService::submitTicket([
+                    'source' => 'elearning',
+                    'service_type' => strtoupper($request->type) === 'IT' ? 'technical_support' : (in_array(strtoupper($request->type), ['PROGRAM', 'PELANGGARAN']) ? 'complaint' : 'consultation'),
+                    'subject' => $request->subject,
+                    'description' => $request->content,
+                    'user' => [
+                        'external_id' => 'EL-' . $user['id'],
+                        'name' => $user['name'],
+                        'email' => $user['email'],
+                    ],
+                    'context' => [
+                        'platform' => 'E-Learning',
+                        'legacy_complaint_id' => $complaint->id,
+                        'type' => $request->type,
+                        'program_id' => $programId,
+                        'program_name' => $programName,
+                        'evidence_link' => $evidenceLink,
+                    ],
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Forwarding pengaduan ke CARE dilewati: ' . $e->getMessage());
         }
 
         return redirect()->route('participant.complaints.index')

@@ -225,9 +225,10 @@ Route::post('/attendances/{attendanceId}/submit', [App\Http\Controllers\Particip
         // Rute Pengisian Evaluasi Peserta
         Route::post('/evaluations/{evaluationId}/submit', [App\Http\Controllers\Participant\ParticipantEvaluationController::class, 'submit'])->name('evaluations.submit');
 
-        // AI Learning Buddy & Learning Event Telemetry
+        // AI Learning Buddy & Learning Event Telemetry & CARE Helpdesk Integration
         Route::post('/ai-buddy/ask', [App\Http\Controllers\Participant\ParticipantAiBuddyController::class, 'ask'])->name('ai-buddy.ask');
         Route::post('/learning-events/track', [App\Http\Controllers\Participant\ParticipantAiBuddyController::class, 'trackEvent'])->name('learning-events.track');
+        Route::post('/care/submit', [App\Http\Controllers\Participant\ParticipantAiBuddyController::class, 'submitCareTicket'])->name('care.submit');
 });
 
 // Auto-refresh Session & CSRF Token (background keep-alive)

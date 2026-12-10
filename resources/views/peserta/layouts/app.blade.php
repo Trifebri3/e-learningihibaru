@@ -123,7 +123,10 @@
                     <div class="text-xs font-black">AI Learning Buddy</div>
                     <div class="text-[10px] text-emerald-100">Pendamping Materi &amp; Progres Belajarmu</div>
                 </div>
-                <button type="button" onclick="document.getElementById('ai-buddy-panel').classList.add('hidden')" class="text-xs font-bold text-emerald-100 hover:text-white cursor-pointer">Tutup</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openCareReport()" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-[10px] font-bold text-white cursor-pointer">Lapor CARE</button>
+                    <button type="button" onclick="document.getElementById('ai-buddy-panel').classList.add('hidden')" class="text-xs font-bold text-emerald-100 hover:text-white cursor-pointer">Tutup</button>
+                </div>
             </div>
             <div id="ai-buddy-messages" class="p-4 space-y-2.5 max-h-64 overflow-y-auto text-xs bg-slate-50 dark:bg-zinc-950">
                 <div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200">
@@ -157,6 +160,26 @@
                 box.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200 mr-4">${ans}</div>`);
             } catch (err) {
                 box.insertAdjacentHTML('beforeend', `<div class="p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs">Gagal menghubungi AI Buddy.</div>`);
+            }
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function openCareReport() {
+            const subject = prompt('Judul kendala / bantuan yang ingin dilaporkan ke CARE:');
+            if (!subject) return;
+            const description = prompt('Jelaskan detail kendala Anda:');
+            if (!description) return;
+            const res = await fetch('{{ route('participant.care.submit') }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                body: JSON.stringify({ service_type: 'technical_support', subject, description, page_url: window.location.href })
+            });
+            const data = await res.json();
+            const box = document.getElementById('ai-buddy-messages');
+            if (data.success && data.ticket) {
+                box.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">Tiket CARE dibuat: <strong>${data.ticket.ticket_number}</strong>. <a href="${data.ticket.tracking_url}" target="_blank" class="underline font-bold">Lacak Tiket</a></div>`);
+            } else {
+                box.insertAdjacentHTML('beforeend', `<div class="p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs">${data.message || 'Gagal mengirim tiket ke CARE.'}</div>`);
             }
             box.scrollTop = box.scrollHeight;
         }

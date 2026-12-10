@@ -44,7 +44,7 @@
                      width="64"
                      height="64"
                      decoding="async"
-                     class="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 object-contain"
+                     class="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 object-contain ihi-icon-interactive"
                      loading="eager">
             </div>
         </div>
@@ -122,7 +122,7 @@
             </div>
         @else
             <div class="bg-emerald-50 dark:bg-zinc-900/40 border border-emerald-100 dark:border-zinc-800 p-4 rounded-2xl flex items-center gap-3">
-                <img src="{{ asset('images/icons/success.webp') }}" alt="Semua Tugas Beres" width="48" height="48" decoding="async" loading="lazy" class="w-12 h-12 shrink-0 object-contain">
+                <img src="{{ asset('images/icons/success.webp') }}" alt="Semua Tugas Beres" width="48" height="48" decoding="async" loading="lazy" class="w-12 h-12 shrink-0 object-contain ihi-icon-interactive">
                 <div>
                     <h4 class="text-xs md:text-sm font-black text-emerald-950 dark:text-emerald-400">Semua Tugas Beres!</h4>
                     <p class="text-[11px] text-emerald-850/70 dark:text-zinc-400 mt-0.5">Bagus sekali! Tidak ada tugas, kuis, atau presensi mepet yang perlu Anda selesaikan untuk saat ini.</p>
@@ -199,7 +199,7 @@
             </div>
         @else
             <div class="bg-zinc-50 dark:bg-zinc-900/20 border border-zinc-200 dark:border-zinc-800 p-4 rounded-2xl flex items-center gap-3">
-                <img src="{{ asset('images/icons/task.webp') }}" alt="Jadwal Kelas" width="48" height="48" decoding="async" loading="lazy" class="w-12 h-12 shrink-0 object-contain">
+                <img src="{{ asset('images/icons/task.webp') }}" alt="Jadwal Kelas" width="48" height="48" decoding="async" loading="lazy" class="w-12 h-12 shrink-0 object-contain ihi-icon-interactive">
                 <div>
                     <h4 class="text-xs md:text-sm font-black text-zinc-850 dark:text-zinc-350">Tidak Ada Kelas Dekat</h4>
                     <p class="text-[11px] text-zinc-500 mt-0.5">Belum ada jadwal kelas terdekat yang terdaftar untuk Anda.</p>
@@ -287,7 +287,7 @@
         @else
             {{-- Tampilan Kosong --}}
             <div class="bg-amber-50 dark:bg-zinc-900/50 border border-amber-200 dark:border-amber-900/30 p-4 md:p-6 rounded-2xl md:rounded-3xl flex gap-3 md:gap-4 items-center">
-                <img src="{{ asset('images/icons/empty-material.webp') }}" alt="Belum Ada Kelas" width="56" height="56" decoding="async" loading="lazy" class="w-14 h-14 flex-shrink-0 object-contain">
+                <img src="{{ asset('images/icons/empty-material.webp') }}" alt="Belum Ada Kelas" width="56" height="56" decoding="async" loading="lazy" class="w-14 h-14 flex-shrink-0 object-contain ihi-icon-interactive">
                 <div>
                     <h4 class="text-xs md:text-sm font-black text-amber-900 dark:text-zinc-100">Belum Ada Kelas Terdaftar</h4>
                     <p class="text-[11px] md:text-xs text-amber-800/70 dark:text-zinc-400 mt-0.5 max-w-md">Anda belum terdaftar dalam program pembelajaran apa pun atau status verifikasi Anda sedang dalam peninjauan.</p>
@@ -310,10 +310,8 @@
 
     <div class="lms-support-grid">
         <div class="lms-support-card">
-            <div class="lms-support-icon">
-                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
+            <div class="lms-support-icon" style="background:transparent;padding:0;">
+                <img src="{{ asset('images/icons/announcement.webp') }}" alt="Informasi Program" width="52" height="52" decoding="async" loading="lazy" class="w-13 h-13 object-contain ihi-icon-interactive">
             </div>
             <h3 class="lms-support-label">Seputar Program & IHI</h3>
             <p class="lms-support-text">Pertanyaan administrasi umum, informasi pendaftaran kelas, sertifikat, atau kemitraan dengan Institut Hijau Indonesia.</p>
@@ -321,11 +319,8 @@
         </div>
 
         <div class="lms-support-card it-combined-card">
-            <div class="lms-support-icon">
-                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
+            <div class="lms-support-icon" style="background:transparent;padding:0;">
+                <img src="{{ asset('images/icons/development.webp') }}" alt="Kendala Sistem" width="52" height="52" decoding="async" loading="lazy" class="w-13 h-13 object-contain ihi-icon-interactive">
             </div>
             <div class="badge-urgent-tag">Respons Cepat</div>
             <h3 class="lms-support-label">Kendala IT & Layanan Sistem</h3>

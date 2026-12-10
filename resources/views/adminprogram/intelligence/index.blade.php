@@ -262,50 +262,106 @@
         </div>
     </div>
 
-    <!-- TAB 2: ASSESSMENT INTELLIGENCE (CTT PER SOAL) -->
-    <div id="tab-panel-assessment" class="hidden bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 space-y-4">
-        <div>
-            <h2 class="text-base font-black text-slate-900 dark:text-white">Assessment Intelligence (Classical Test Theory Per Soal)</h2>
-            <p class="text-xs text-slate-500">Mengukur Indeks Kesulitan ($P_i = R_i/N_i$), Daya Pembeda ($D_i$), Omission Rate, dan status evaluasi setiap butir soal kuis/ujian.</p>
+    <!-- TAB 2: ASSESSMENT INTELLIGENCE (CTT PER SOAL & PALING BANYAK SALAH) -->
+    <div id="tab-panel-assessment" class="hidden space-y-6">
+        <!-- Top Soal Paling Banyak Salah -->
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-black text-slate-900 dark:text-white">Top Soal Paling Banyak Salah (Ujian / Pre-Test / Post-Test)</h2>
+                    <p class="text-xs text-slate-500">Menampilkan nomor soal yang paling sering dijawab salah oleh peserta sebagai acuan evaluasi materi atau perbaikan soal.</p>
+                </div>
+                <form method="GET" action="{{ route('adminprogram.intelligence.index') }}" class="flex items-center gap-2">
+                    <input type="hidden" name="program_id" value="{{ $programId }}">
+                    @if($courseClassId)<input type="hidden" name="course_class_id" value="{{ $courseClassId }}">@endif
+                    <select name="quiz_id" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+                        <option value="">Semua Ujian / Pre-Test / Post-Test</option>
+                        @foreach($quizzesList ?? [] as $qz)
+                            <option value="{{ $qz->id }}" @selected(($selectedQuizId ?? null) == $qz->id)>{{ $qz->title }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                @forelse($mostMissedQuestions ?? [] as $mq)
+                    @php
+                        $wrongPct = round((1 - $mq->difficulty_index) * 100, 1);
+                        $wrongCount = (int) round((1 - $mq->difficulty_index) * $mq->attempts_count);
+                        $topDistractor = null;
+                        if (!empty($mq->distractor_stats) && is_array($mq->distractor_stats)) {
+                            $stats = $mq->distractor_stats;
+                            arsort($stats);
+                            $topKey = array_key_first($stats);
+                            $topDistractor = $topKey !== null ? ($topKey . ' (' . $stats[$topKey] . 'x)') : null;
+                        }
+                    @endphp
+                    <div class="p-4 rounded-2xl border {{ $wrongPct >= 50 ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-slate-50/60' }} space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-black text-slate-900">{{ $mq->quiz?->title ?? 'Ujian' }} &bull; Soal No. {{ $mq->question_index + 1 }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">Salah {{ $wrongPct }}%</span>
+                        </div>
+                        <p class="text-xs text-slate-700 line-clamp-2">{{ $mq->question_text }}</p>
+                        <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-200/70">
+                            <span>Salah: <strong>{{ $wrongCount }} / {{ $mq->attempts_count }}</strong> peserta</span>
+                            @if($topDistractor)
+                                <span>Opsi terbanyak: <strong>{{ $topDistractor }}</strong></span>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="col-span-3 text-xs text-slate-400 py-3">Belum ada data pengerjaan kuis/ujian.</div>
+                @endforelse
+            </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead>
-                    <tr class="border-b border-slate-200 text-slate-400 uppercase text-[11px]">
-                        <th class="py-2.5 pr-3">Kuis &amp; No. Soal</th>
-                        <th class="py-2.5 px-3">Pertanyaan</th>
-                        <th class="py-2.5 px-3">Difficulty ($P_i$)</th>
-                        <th class="py-2.5 px-3">Discrimination ($D_i$)</th>
-                        <th class="py-2.5 px-3">Omission</th>
-                        <th class="py-2.5 pl-3">Evaluasi AI</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($questionAnalytics as $qa)
-                        @php
-                            $qBadge = match($qa->evaluation_label) {
-                                'Baik' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                'Mudah' => 'bg-sky-50 text-sky-700 border-sky-200',
-                                'Tinjau' => 'bg-rose-50 text-rose-700 border-rose-200',
-                                default => 'bg-slate-100 text-slate-600 border-slate-200',
-                            };
-                        @endphp
-                        <tr>
-                            <td class="py-2.5 pr-3 font-bold text-slate-800">{{ $qa->quiz?->title ?? 'Kuis' }} #{{ $qa->question_index + 1 }}</td>
-                            <td class="py-2.5 px-3 text-slate-600 max-w-sm truncate">{{ $qa->question_text }}</td>
-                            <td class="py-2.5 px-3 font-bold">{{ $qa->difficulty_index }}</td>
-                            <td class="py-2.5 px-3 font-bold">{{ $qa->discrimination_index }}</td>
-                            <td class="py-2.5 px-3">{{ round($qa->omission_rate * 100, 1) }}%</td>
-                            <td class="py-2.5 pl-3">
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border {{ $qBadge }}">{{ $qa->evaluation_label }}</span>
-                            </td>
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 p-6 space-y-4">
+            <div>
+                <h2 class="text-base font-black text-slate-900 dark:text-white">Detail Analisis Kualitas Per Butir Soal (CTT)</h2>
+                <p class="text-xs text-slate-500">Diurutkan dari soal yang paling banyak salah. Indeks Kesulitan ($P_i = R_i/N_i$), Daya Pembeda ($D_i$), Omission Rate, dan status evaluasi AI.</p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 uppercase text-[11px]">
+                            <th class="py-2.5 pr-3">Ujian &amp; No. Soal</th>
+                            <th class="py-2.5 px-3">Pertanyaan</th>
+                            <th class="py-2.5 px-3">Salah (%)</th>
+                            <th class="py-2.5 px-3">Difficulty ($P_i$)</th>
+                            <th class="py-2.5 px-3">Discrimination ($D_i$)</th>
+                            <th class="py-2.5 px-3">Omission</th>
+                            <th class="py-2.5 pl-3">Evaluasi AI</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada butir soal kuis yang dianalisis pada program ini.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($questionAnalytics as $qa)
+                            @php
+                                $qBadge = match($qa->evaluation_label) {
+                                    'Baik' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                    'Mudah' => 'bg-sky-50 text-sky-700 border-sky-200',
+                                    'Tinjau' => 'bg-rose-50 text-rose-700 border-rose-200',
+                                    default => 'bg-slate-100 text-slate-600 border-slate-200',
+                                };
+                                $qWrongPct = $qa->attempts_count > 0 ? round((1 - $qa->difficulty_index) * 100, 1) : 0;
+                            @endphp
+                            <tr>
+                                <td class="py-2.5 pr-3 font-bold text-slate-800">{{ $qa->quiz?->title ?? 'Kuis' }} #{{ $qa->question_index + 1 }}</td>
+                                <td class="py-2.5 px-3 text-slate-600 max-w-sm truncate">{{ $qa->question_text }}</td>
+                                <td class="py-2.5 px-3 font-extrabold {{ $qWrongPct >= 50 ? 'text-rose-600' : 'text-slate-700' }}">{{ $qWrongPct }}%</td>
+                                <td class="py-2.5 px-3 font-bold">{{ $qa->difficulty_index }}</td>
+                                <td class="py-2.5 px-3 font-bold">{{ $qa->discrimination_index }}</td>
+                                <td class="py-2.5 px-3">{{ round($qa->omission_rate * 100, 1) }}%</td>
+                                <td class="py-2.5 pl-3">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border {{ $qBadge }}">{{ $qa->evaluation_label }}</span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada butir soal kuis yang dianalisis pada program ini.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

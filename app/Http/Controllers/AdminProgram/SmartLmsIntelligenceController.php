@@ -60,12 +60,27 @@ class SmartLmsIntelligenceController extends Controller
             ->withQueryString();
 
         $quizIds = Quiz::whereIn('course_class_id', CourseClass::where('program_id', $programId)->pluck('id'))->pluck('id');
-        $questionAnalytics = QuestionAnalytic::query()
+        $quizzesList = Quiz::whereIn('id', $quizIds)->orderBy('id')->get(['id', 'title']);
+        $selectedQuizId = $request->integer('quiz_id') ?: null;
+
+        $qaQuery = QuestionAnalytic::query()
             ->with('quiz:id,title')
-            ->whereIn('quiz_id', $quizIds)
+            ->whereIn('quiz_id', $quizIds);
+        if ($selectedQuizId) {
+            $qaQuery->where('quiz_id', $selectedQuizId);
+        }
+
+        $questionAnalytics = $qaQuery
+            ->orderBy('difficulty_index')
             ->orderBy('quiz_id')
             ->orderBy('question_index')
             ->get();
+
+        $mostMissedQuestions = $questionAnalytics
+            ->filter(fn ($q) => $q->attempts_count > 0)
+            ->sortBy('difficulty_index')
+            ->take(6)
+            ->values();
 
         $interventions = Intervention::query()
             ->with(['participant:id,name,email', 'facilitator:id,name'])
@@ -91,6 +106,9 @@ class SmartLmsIntelligenceController extends Controller
             'classModuleIntel',
             'participants',
             'questionAnalytics',
+            'mostMissedQuestions',
+            'quizzesList',
+            'selectedQuizId',
             'interventions',
             'recentBuddyLogs'
         ));

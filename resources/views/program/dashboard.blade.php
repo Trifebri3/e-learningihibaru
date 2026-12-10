@@ -147,6 +147,7 @@
             </div>
         @else
             <div class="bg-emerald-50 dark:bg-zinc-900/40 border border-emerald-100 dark:border-emerald-900/40 p-4 rounded-2xl flex items-center gap-3">
+                <img src="{{ asset('images/icons/success.webp') }}" alt="Semua Tugas Beres" width="48" height="48" decoding="async" loading="lazy" class="w-12 h-12 shrink-0 object-contain">
                 <div>
                     <h4 class="text-xs md:text-sm font-black text-emerald-950 dark:text-emerald-400">Semua Tugas Beres!</h4>
                     <p class="text-xs text-emerald-850 dark:text-zinc-400 mt-0.5">Bagus sekali! Tidak ada tugas, kuis, atau presensi mepet yang perlu Anda selesaikan untuk saat ini.</p>

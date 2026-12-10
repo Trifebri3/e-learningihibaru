@@ -111,5 +111,6 @@
         document.addEventListener('DOMContentLoaded', updateIcons);
     </script>
 
+    <x-session-keepalive :protected="true" />
 </body>
 </html>

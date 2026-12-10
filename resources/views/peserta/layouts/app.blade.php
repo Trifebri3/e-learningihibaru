@@ -298,5 +298,7 @@
             }
         </script>
     @endif
+
+    <x-session-keepalive :protected="true" />
 </body>
 </html>

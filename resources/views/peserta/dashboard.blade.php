@@ -37,14 +37,14 @@
                 </p>
             </div>
 
-            {{-- Komponen Logo Instansi/Program --}}
-            <div class="order-1 md:order-2 flex-shrink-0 self-start md:self-center bg-white/10 dark:bg-zinc-800/50 p-3 rounded-2xl border border-white/10 dark:border-zinc-700/30 backdrop-blur-sm shadow-inner transition-transform duration-300 hover:scale-105">
-                <img src="{{ asset('images/logo-sm.webp') }}"
-                     alt="Logo Institut Hijau Indonesia"
-                     width="112"
-                     height="63"
+            {{-- Komponen Ilustrasi Selamat Datang --}}
+            <div class="order-1 md:order-2 flex-shrink-0 self-start md:self-center bg-white/10 dark:bg-zinc-800/50 p-2.5 rounded-2xl border border-white/10 dark:border-zinc-700/30 backdrop-blur-sm shadow-inner transition-transform duration-300 hover:scale-105">
+                <img src="{{ asset('images/icons/welcome.webp') }}"
+                     alt="Selamat Datang di E-Learning IHI"
+                     width="64"
+                     height="64"
                      decoding="async"
-                     class="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 object-contain filter brightness-100 dark:brightness-95"
+                     class="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 object-contain"
                      loading="eager">
             </div>
         </div>
@@ -122,6 +122,7 @@
             </div>
         @else
             <div class="bg-emerald-50 dark:bg-zinc-900/40 border border-emerald-100 dark:border-zinc-800 p-4 rounded-2xl flex items-center gap-3">
+                <img src="{{ asset('images/icons/success.webp') }}" alt="Semua Tugas Beres" width="48" height="48" decoding="async" loading="lazy" class="w-12 h-12 shrink-0 object-contain">
                 <div>
                     <h4 class="text-xs md:text-sm font-black text-emerald-950 dark:text-emerald-400">Semua Tugas Beres!</h4>
                     <p class="text-[11px] text-emerald-850/70 dark:text-zinc-400 mt-0.5">Bagus sekali! Tidak ada tugas, kuis, atau presensi mepet yang perlu Anda selesaikan untuk saat ini.</p>
@@ -198,6 +199,7 @@
             </div>
         @else
             <div class="bg-zinc-50 dark:bg-zinc-900/20 border border-zinc-200 dark:border-zinc-800 p-4 rounded-2xl flex items-center gap-3">
+                <img src="{{ asset('images/icons/task.webp') }}" alt="Jadwal Kelas" width="48" height="48" decoding="async" loading="lazy" class="w-12 h-12 shrink-0 object-contain">
                 <div>
                     <h4 class="text-xs md:text-sm font-black text-zinc-850 dark:text-zinc-350">Tidak Ada Kelas Dekat</h4>
                     <p class="text-[11px] text-zinc-500 mt-0.5">Belum ada jadwal kelas terdekat yang terdaftar untuk Anda.</p>
@@ -284,12 +286,8 @@
             </div>
         @else
             {{-- Tampilan Kosong --}}
-            <div class="bg-amber-50 dark:bg-zinc-900/50 border border-amber-200 dark:border-amber-900/30 p-4 md:p-6 rounded-2xl md:rounded-3xl flex gap-3 md:gap-4 items-start">
-                <div class="bg-amber-100 dark:bg-amber-900/50 p-2 rounded-xl text-amber-600 flex-shrink-0">
-                    <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                </div>
+            <div class="bg-amber-50 dark:bg-zinc-900/50 border border-amber-200 dark:border-amber-900/30 p-4 md:p-6 rounded-2xl md:rounded-3xl flex gap-3 md:gap-4 items-center">
+                <img src="{{ asset('images/icons/empty-material.webp') }}" alt="Belum Ada Kelas" width="56" height="56" decoding="async" loading="lazy" class="w-14 h-14 flex-shrink-0 object-contain">
                 <div>
                     <h4 class="text-xs md:text-sm font-black text-amber-900 dark:text-zinc-100">Belum Ada Kelas Terdaftar</h4>
                     <p class="text-[11px] md:text-xs text-amber-800/70 dark:text-zinc-400 mt-0.5 max-w-md">Anda belum terdaftar dalam program pembelajaran apa pun atau status verifikasi Anda sedang dalam peninjauan.</p>

@@ -21,4 +21,34 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        $exceptions->report(function (\Throwable $e) {
+            if ($e instanceof \Illuminate\Session\TokenMismatchException || $e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+                return;
+            }
+
+            try {
+                \Illuminate\Support\Facades\Log::error('E-Learning Exception', [
+                    'exception' => get_class($e),
+                    'message' => $e->getMessage(),
+                    'url' => request()?->fullUrl(),
+                    'method' => request()?->method(),
+                ]);
+            } catch (\Throwable $loggingError) {
+                // Abaikan jika logger belum siap
+            }
+        });
+
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, Request $request) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 419,
+                    'message' => 'Sesi halaman telah kedaluwarsa. Silakan muat ulang atau login kembali.',
+                ], 419);
+            }
+
+            $target = $request->session()->has('api_token') ? url()->previous() : route('login');
+            return redirect($target)->with('error', 'Sesi keamanan halaman telah kedaluwarsa. Silakan ulangi kembali.');
+        });
     })->create();

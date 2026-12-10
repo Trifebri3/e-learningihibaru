@@ -224,6 +224,11 @@ class AuthController extends Controller
                 ->withToken($apiToken)
                 ->get($apiUrl . '/user/programs');
 
+            if ($programsRes->status() === 401) {
+                Session::forget(['api_token', 'user', 'my_programs', 'admin_switched_user']);
+                return false;
+            }
+
             if ($programsRes->successful() && is_array($programsRes->json('data'))) {
                 Session::put('my_programs', $programsRes->json('data'));
             }
@@ -232,6 +237,11 @@ class AuthController extends Controller
                 ->timeout(5)
                 ->withToken($apiToken)
                 ->get($apiUrl . '/auth/me');
+
+            if ($meRes->status() === 401) {
+                Session::forget(['api_token', 'user', 'my_programs', 'admin_switched_user']);
+                return false;
+            }
 
             if ($meRes->successful() && is_array($meRes->json('data'))) {
                 $me = $meRes->json('data');

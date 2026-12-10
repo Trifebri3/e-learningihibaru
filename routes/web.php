@@ -218,3 +218,37 @@ Route::post('/attendances/{attendanceId}/submit', [App\Http\Controllers\Particip
         // Rute Pengisian Evaluasi Peserta
         Route::post('/evaluations/{evaluationId}/submit', [App\Http\Controllers\Participant\ParticipantEvaluationController::class, 'submit'])->name('evaluations.submit');
 });
+
+// Auto-refresh Session & CSRF Token (background keep-alive)
+Route::get('/session/keep-alive', function (\Illuminate\Http\Request $request) {
+    $authenticated = session()->has('api_token') || session()->has('user');
+    if ($authenticated) {
+        $request->session()->put('last_keepalive_at', now()->timestamp);
+    }
+
+    return response()->json([
+        'authenticated' => $authenticated,
+        'csrf_token' => csrf_token(),
+        'server_time' => now()->toIso8601String(),
+    ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+})->name('session.keep_alive');
+
+// Fallback 404 terstruktur agar tidak menampilkan halaman 404 polos
+Route::fallback(function (\Illuminate\Http\Request $request) {
+    \Illuminate\Support\Facades\Log::warning('Route 404 Not Found', [
+        'url' => $request->fullUrl(),
+        'method' => $request->method(),
+        'ip' => $request->ip(),
+        'user_agent' => $request->userAgent(),
+    ]);
+
+    if ($request->expectsJson() || $request->is('api/*')) {
+        return response()->json([
+            'status' => 'error',
+            'code' => 404,
+            'message' => 'Halaman atau endpoint yang Anda tuju tidak ditemukan.',
+        ], 404);
+    }
+
+    return response()->view('errors.404', [], 404);
+});

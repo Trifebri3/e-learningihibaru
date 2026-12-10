@@ -299,6 +299,7 @@
         </script>
     @endif
 
+    <x-system-notifications />
     <x-session-keepalive :protected="true" />
 </body>
 </html>

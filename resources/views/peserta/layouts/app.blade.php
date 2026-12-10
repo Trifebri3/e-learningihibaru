@@ -109,6 +109,59 @@
     <!-- Komponen Footer Responsif (Desktop & Mobile Bottom Nav) -->
     @include('peserta.layouts.footer')
 
+    <!-- Floating AI Learning Buddy Widget -->
+    <div id="ai-buddy-widget" class="fixed bottom-20 md:bottom-6 left-6 z-50">
+        <button type="button" onclick="document.getElementById('ai-buddy-panel').classList.toggle('hidden')"
+                class="flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-lg transition-transform hover:scale-105 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/></svg>
+            <span>AI Buddy</span>
+        </button>
+
+        <div id="ai-buddy-panel" class="hidden mt-3 w-80 sm:w-96 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+            <div class="px-4 py-3 bg-emerald-600 text-white flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-black">AI Learning Buddy</div>
+                    <div class="text-[10px] text-emerald-100">Pendamping Materi &amp; Progres Belajarmu</div>
+                </div>
+                <button type="button" onclick="document.getElementById('ai-buddy-panel').classList.add('hidden')" class="text-xs font-bold text-emerald-100 hover:text-white cursor-pointer">Tutup</button>
+            </div>
+            <div id="ai-buddy-messages" class="p-4 space-y-2.5 max-h-64 overflow-y-auto text-xs bg-slate-50 dark:bg-zinc-950">
+                <div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200">
+                    Halo! Tanyakan materi kelas, progres kehadiran/tugas/nilai, atau minta rekomendasi belajar.
+                </div>
+            </div>
+            <form onsubmit="askAiBuddy(event)" class="p-3 border-t border-slate-200 dark:border-zinc-800 flex gap-2 bg-white dark:bg-zinc-900">
+                <input id="ai-buddy-input" type="text" placeholder="Tanya AI Buddy..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 dark:bg-zinc-800 text-xs" required>
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Kirim</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        async function askAiBuddy(e) {
+            e.preventDefault();
+            const input = document.getElementById('ai-buddy-input');
+            const box = document.getElementById('ai-buddy-messages');
+            const q = (input.value || '').trim();
+            if (!q) return;
+            input.value = '';
+            box.insertAdjacentHTML('beforeend', `<div class="p-2.5 rounded-xl bg-emerald-600 text-white ml-6 text-right font-semibold">${q.replace(/</g, '&lt;')}</div>`);
+            box.scrollTop = box.scrollHeight;
+            try {
+                const res = await fetch('{{ route('participant.ai-buddy.ask') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify({ question: q })
+                });
+                const data = await res.json();
+                const ans = (data.answer || 'Maaf, belum dapat memproses pertanyaan.').replace(/</g, '&lt;');
+                box.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200 mr-4">${ans}</div>`);
+            } catch (err) {
+                box.insertAdjacentHTML('beforeend', `<div class="p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs">Gagal menghubungi AI Buddy.</div>`);
+            }
+            box.scrollTop = box.scrollHeight;
+        }
+    </script>
+
     <!-- JavaScript Pengontrol Logika Pergantian Tema -->
     <script>
         const sunIcon = document.getElementById('sun-icon');

@@ -27,6 +27,17 @@
             <span>Dashboard</span>
         </a>
 
+        <a href="{{ route('adminprogram.intelligence.index') }}"
+           class="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold tracking-wide transition-all duration-200 {{ request()->routeIs('adminprogram.intelligence.*') ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400 hover:bg-emerald-50/50 dark:hover:bg-zinc-800/50 hover:text-emerald-700 dark:hover:text-emerald-300' }}">
+            <span class="flex items-center gap-3">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                </svg>
+                <span>Smart LMS AI</span>
+            </span>
+            <span class="px-1.5 py-0.5 text-[9px] font-black uppercase bg-emerald-100 text-emerald-700 rounded">AI</span>
+        </a>
+
         <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500 pt-4 mb-2">
             Manajemen Data
         </p>

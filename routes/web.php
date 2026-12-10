@@ -161,6 +161,13 @@ Route::resource('programs.resources', ProgramResourceController::class);
     Route::get('evaluations/{evaluation}/responses', [App\Http\Controllers\AdminProgram\EvaluationController::class, 'responses'])->name('evaluations.responses');
     Route::get('evaluations/{evaluation}/export/pdf', [App\Http\Controllers\AdminProgram\EvaluationController::class, 'exportResponsesPdf'])->name('evaluations.export_pdf');
     Route::get('evaluations/{evaluation}/export/excel', [App\Http\Controllers\AdminProgram\EvaluationController::class, 'exportResponsesExcel'])->name('evaluations.export_excel');
+
+    // Smart LMS Intelligence, Assessment Item Analysis, Intervention & AI Buddy
+    Route::get('/intelligence', [App\Http\Controllers\AdminProgram\SmartLmsIntelligenceController::class, 'index'])->name('intelligence.index');
+    Route::post('/intelligence/recompute', [App\Http\Controllers\AdminProgram\SmartLmsIntelligenceController::class, 'recompute'])->name('intelligence.recompute');
+    Route::post('/intelligence/interventions', [App\Http\Controllers\AdminProgram\SmartLmsIntelligenceController::class, 'storeIntervention'])->name('intelligence.interventions.store');
+    Route::patch('/intelligence/interventions/{intervention}', [App\Http\Controllers\AdminProgram\SmartLmsIntelligenceController::class, 'resolveIntervention'])->name('intelligence.interventions.resolve');
+    Route::post('/intelligence/ai-buddy/ask', [App\Http\Controllers\AdminProgram\SmartLmsIntelligenceController::class, 'askFacilitatorBuddy'])->name('intelligence.ai-buddy.ask');
 });
 
 
@@ -217,6 +224,10 @@ Route::post('/attendances/{attendanceId}/submit', [App\Http\Controllers\Particip
 
         // Rute Pengisian Evaluasi Peserta
         Route::post('/evaluations/{evaluationId}/submit', [App\Http\Controllers\Participant\ParticipantEvaluationController::class, 'submit'])->name('evaluations.submit');
+
+        // AI Learning Buddy & Learning Event Telemetry
+        Route::post('/ai-buddy/ask', [App\Http\Controllers\Participant\ParticipantAiBuddyController::class, 'ask'])->name('ai-buddy.ask');
+        Route::post('/learning-events/track', [App\Http\Controllers\Participant\ParticipantAiBuddyController::class, 'trackEvent'])->name('learning-events.track');
 });
 
 // Auto-refresh Session & CSRF Token (background keep-alive)

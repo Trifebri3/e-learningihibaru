@@ -17,7 +17,7 @@
             <form method="GET" action="{{ route('adminprogram.intelligence.index') }}" class="flex flex-wrap items-center gap-2">
                 <select name="program_id" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
                     @foreach($availablePrograms as $pid)
-                        <option value="{{ $pid }}" @selected($programId == $pid)>Program #{{ $pid }}</option>
+                        <option value="{{ $pid }}" @selected($programId == $pid)>{{ $programNames[$pid] ?? ('Program #' . $pid) }}</option>
                     @endforeach
                 </select>
                 <select name="course_class_id" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
@@ -113,8 +113,12 @@
                         @endphp
                         <tr>
                             <td class="py-3 pr-3">
-                                <div class="font-bold text-slate-900 dark:text-white">{{ $p->user?->name ?? ('Peserta #' . $p->user_id) }}</div>
-                                <div class="text-[11px] text-slate-400">{{ $p->user?->email ?? '' }}</div>
+                                @php
+                                    $pName = $participantsMap[$p->user_id]['name'] ?? $p->user?->name ?? ('Peserta #' . $p->user_id);
+                                    $pEmail = $participantsMap[$p->user_id]['email'] ?? $p->user?->email ?? '';
+                                @endphp
+                                <div class="font-bold text-slate-900 dark:text-white">{{ $pName }}</div>
+                                <div class="text-[11px] text-slate-400">{{ $pEmail }}</div>
                             </td>
                             <td class="py-3 px-3">
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border {{ $badge }}">{{ $label }}</span>
@@ -312,8 +316,11 @@
             <div class="divide-y divide-slate-100 text-xs">
                 @forelse($interventions as $inv)
                     <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        @php
+                            $invName = $participantsMap[$inv->participant_user_id]['name'] ?? $inv->participant?->name ?? ('Peserta #' . $inv->participant_user_id);
+                        @endphp
                         <div>
-                            <div class="font-bold text-slate-900">{{ $inv->participant?->name ?? ('User #' . $inv->participant_user_id) }} &bull; <span class="uppercase text-emerald-700">{{ $inv->action_type }}</span></div>
+                            <div class="font-bold text-slate-900">{{ $invName }} &bull; <span class="uppercase text-emerald-700">{{ $inv->action_type }}</span></div>
                             <div class="text-slate-600 mt-0.5">{{ $inv->finding_summary }}</div>
                             <div class="text-[11px] text-slate-400 mt-0.5">Status: <strong>{{ $inv->status }}</strong></div>
                         </div>

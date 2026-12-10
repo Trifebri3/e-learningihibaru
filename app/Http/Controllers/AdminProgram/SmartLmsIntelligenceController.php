@@ -14,6 +14,8 @@ use App\Services\LearningIntelligenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 class SmartLmsIntelligenceController extends Controller
 {
@@ -38,6 +40,10 @@ class SmartLmsIntelligenceController extends Controller
         if ($availablePrograms->isEmpty()) {
             $availablePrograms = collect([$programId]);
         }
+
+        // Resolve Program Names & Participant Names/Emails from Master Portal API (with local fallback)
+        $programNames = $this->fetchMasterProgramNames();
+        $participantsMap = $this->fetchMasterProgramParticipants($programId);
 
         $overview = $this->intelligenceService->computeProgramIntelligence($programId);
 
@@ -79,6 +85,8 @@ class SmartLmsIntelligenceController extends Controller
             'courseClassId',
             'allClasses',
             'availablePrograms',
+            'programNames',
+            'participantsMap',
             'overview',
             'classModuleIntel',
             'participants',
@@ -86,6 +94,61 @@ class SmartLmsIntelligenceController extends Controller
             'interventions',
             'recentBuddyLogs'
         ));
+    }
+
+    private function fetchMasterProgramNames(): array
+    {
+        if (app()->runningUnitTests()) {
+            return [];
+        }
+
+        return Cache::remember('smart_lms_master_programs_map', 600, function () {
+            $map = [];
+            try {
+                $base = rtrim((string) env('MASTER_API_URL', ''), '/');
+                if ($base !== '') {
+                    $resp = Http::timeout(4)->withoutVerifying()->get($base . '/programs');
+                    if ($resp->successful()) {
+                        foreach ($resp->json('data', []) as $p) {
+                            if (isset($p['id'])) {
+                                $map[(int) $p['id']] = $p['name'] ?? $p['program_name'] ?? ('Program #' . $p['id']);
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+            return $map;
+        });
+    }
+
+    private function fetchMasterProgramParticipants(int $programId): array
+    {
+        if (app()->runningUnitTests()) {
+            return [];
+        }
+
+        return Cache::remember('smart_lms_master_participants_' . $programId, 300, function () use ($programId) {
+            $map = [];
+            try {
+                $base = rtrim((string) env('MASTER_API_URL', ''), '/');
+                if ($base !== '') {
+                    $resp = Http::timeout(4)->withoutVerifying()->get($base . '/programs/' . $programId . '/participants');
+                    if ($resp->successful()) {
+                        foreach ($resp->json('data', []) as $u) {
+                            if (isset($u['id'])) {
+                                $map[(int) $u['id']] = [
+                                    'name' => $u['name'] ?? ('Peserta #' . $u['id']),
+                                    'email' => $u['email'] ?? '',
+                                ];
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+            return $map;
+        });
     }
 
     public function recompute(Request $request)

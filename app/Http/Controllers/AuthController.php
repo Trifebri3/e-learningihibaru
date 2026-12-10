@@ -174,7 +174,10 @@ class AuthController extends Controller
         $token = (string) $request->query('token', '');
 
         if (strlen($token) !== 64) {
-            return redirect()->route('login')->with('error', 'Token SSO tidak valid atau tidak ditemukan. Silakan login kembali.');
+            if (Session::has('api_token') && Auth::check()) {
+                return redirect()->route('dashboard');
+            }
+            return redirect()->route('login')->with('warning', 'Sesi SSO tidak ditemukan. Silakan login kembali.');
         }
 
         $apiUrl = config('services.master.api_url', rtrim(env('MASTER_API_URL', 'https://program.instituthijauindonesia.or.id/api'), '/'));
@@ -185,15 +188,70 @@ class AuthController extends Controller
             ]);
         } catch (\Throwable $e) {
             Log::error('LMS SSO Validate Error: ' . $e->getMessage());
-            return redirect()->route('login')->with('error', 'Gagal memverifikasi sesi SSO ke Portal Program. Silakan coba lagi.');
+            if (Session::has('api_token') && Auth::check()) {
+                return redirect()->route('dashboard');
+            }
+            return redirect()->route('login')->with('warning', 'Gagal memverifikasi sesi SSO ke Portal Program. Silakan coba lagi.');
         }
 
         if ($response->successful() && isset($response->json()['data']['token'], $response->json()['data']['user'])) {
+            Session::put('_last_activity_at', now()->timestamp);
+            Session::put('last_token_refreshed_at', now()->timestamp);
             return self::establishSessionFromMasterPayload($request, $response->json()['data'], 'Berhasil login ke LMS melalui SSO!');
         }
 
+        // Jika token sudah terpakai (misal user refresh/back tab), cek apakah sesi aktif LMS masih valid
+        if (Session::has('api_token') && Auth::check() && self::syncSessionFromMaster(true)) {
+            return redirect()->route('dashboard');
+        }
+
         $message = $response->json()['message'] ?? 'Sesi SSO tidak valid atau telah kedaluwarsa. Silakan login kembali.';
-        return redirect()->route('login')->with('error', $message);
+        return redirect()->route('login')->with('warning', $message);
+    }
+
+    /**
+     * Perbarui token API Sanctum dari Portal selama pengguna masih aktif.
+     */
+    public static function refreshApiToken(): bool
+    {
+        $apiToken = Session::get('api_token');
+        if (empty($apiToken)) {
+            return false;
+        }
+
+        $apiUrl = config('services.master.api_url', rtrim(env('MASTER_API_URL', 'https://program.instituthijauindonesia.or.id/api'), '/'));
+
+        try {
+            $res = Http::withoutVerifying()
+                ->timeout(8)
+                ->withToken($apiToken)
+                ->post($apiUrl . '/sso/refresh-token');
+
+            if ($res->status() === 401) {
+                Auth::logout();
+                Session::invalidate();
+                Session::regenerateToken();
+                return false;
+            }
+
+            if ($res->successful() && isset($res->json()['data']['token'])) {
+                $payload = $res->json('data');
+                Session::put('api_token', $payload['token']);
+                if (!empty($payload['user'])) {
+                    Session::put('user', $payload['user']);
+                }
+                if (isset($payload['programs']) && is_array($payload['programs'])) {
+                    Session::put('my_programs', $payload['programs']);
+                }
+                Session::put('last_token_refreshed_at', now()->timestamp);
+                Session::put('last_synced_at', now()->timestamp);
+                return true;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('LMS Refresh Token Warning: ' . $e->getMessage());
+        }
+
+        return false;
     }
 
     /**
@@ -208,8 +266,14 @@ class AuthController extends Controller
         }
 
         $lastSynced = (int) Session::get('last_synced_at', 0);
+        $lastRefreshed = (int) Session::get('last_token_refreshed_at', 0);
         $hasPrograms = count(Session::get('my_programs', [])) > 0;
         $isProfileComplete = (bool) (Session::get('user')['is_profile_complete'] ?? false);
+
+        // Auto-refresh API token bila sudah > 15 menit saat user aktif
+        if ($lastRefreshed > 0 && (now()->timestamp - $lastRefreshed) >= 900) {
+            self::refreshApiToken();
+        }
 
         // Refresh otomatis jika: dipaksa, profil masih belum lengkap, daftar program kosong, atau > 5 menit
         if (!$force && $isProfileComplete && $hasPrograms && (now()->timestamp - $lastSynced) < 300) {
@@ -225,7 +289,9 @@ class AuthController extends Controller
                 ->get($apiUrl . '/user/programs');
 
             if ($programsRes->status() === 401) {
-                Session::forget(['api_token', 'user', 'my_programs', 'admin_switched_user']);
+                Auth::logout();
+                Session::invalidate();
+                Session::regenerateToken();
                 return false;
             }
 
